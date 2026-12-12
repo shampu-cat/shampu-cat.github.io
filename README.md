@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rahul-Vashist/shampu/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rahul-Vashist/shampu?color=3fc1a5&label=download"></a>
+  <a href="https://github.com/shampu-cat/shampu-cat.github.io/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/shampu-cat/shampu-cat.github.io?color=3fc1a5&label=download"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/windows-10%20%7C%2011-e9a85c">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-f49aab"></a>
 </p>
@@ -11,8 +11,8 @@
 <p align="center">
   <b>Shampu is a pixel cat that lives on your Windows desktop.</b><br>
   It walks along your taskbar, chases your cursor, naps when you step away, and types along with you.<br>
-  <a href="https://rahul-vashist.github.io/shampu/">Meet Shampu on the website</a> (it's alive there too) &nbsp;·&nbsp;
-  <a href="https://github.com/Rahul-Vashist/shampu/releases/latest/download/Shampu.exe">Download Shampu.exe</a>
+  <a href="https://shampu-cat.github.io/">Meet Shampu on the website</a> (it's alive there too) &nbsp;·&nbsp;
+  <a href="https://github.com/shampu-cat/shampu-cat.github.io/releases/latest/download/Shampu.exe">Download Shampu.exe</a>
 </p>
 
 <table>
@@ -28,7 +28,7 @@
 
 ## Get Shampu
 
-1. Download **[Shampu.exe](https://github.com/Rahul-Vashist/shampu/releases/latest/download/Shampu.exe)** from the latest release.
+1. Download **[Shampu.exe](https://github.com/shampu-cat/shampu-cat.github.io/releases/latest/download/Shampu.exe)** from the latest release.
 2. Double-click it. Windows may say it doesn't recognise the app because it isn't signed: choose **More info**, then **Run anyway**.
 3. Right-click Shampu to change its size, switch on Desk mode, send it for a nap or say goodbye.
 
