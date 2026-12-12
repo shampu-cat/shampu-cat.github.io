@@ -286,6 +286,23 @@ h2[data-depth] {
 
 /* ---- sections ---- */
 main section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
+/* between sections: a pixel-dot line with a paw print in the middle, as if Shampu walked through */
+main section + section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: clamp(1.25rem, 5vw, 4rem);
+  right: clamp(1.25rem, 5vw, 4rem);
+  height: 22px;
+  transform: translateY(-50%);
+  opacity: 0.55;
+  background:
+    url("assets/paw.svg") center / 22px 20px no-repeat,
+    repeating-linear-gradient(90deg, var(--fur) 0 4px, transparent 4px 14px) left center / calc(50% - 26px) 4px no-repeat,
+    repeating-linear-gradient(270deg, var(--fur) 0 4px, transparent 4px 14px) right center / calc(50% - 26px) 4px no-repeat;
+  image-rendering: pixelated;
+}
+main section { position: relative; }
 
 .desk {
   display: grid;
