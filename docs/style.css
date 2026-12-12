@@ -288,7 +288,6 @@ h2[data-depth] {
 main section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 
 .desk {
-  background: rgba(29, 40, 67, 0.6);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 3rem;
@@ -358,7 +357,6 @@ main section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 }
 .moments li:nth-child(even) img { object-position: right center; }
 
-.get { background: rgba(29, 40, 67, 0.6); }
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 1.5rem; max-width: 46rem; }
 .steps li { counter-increment: step; position: relative; padding-left: 3.5rem; }
 .steps li::before {
