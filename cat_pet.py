@@ -741,6 +741,9 @@ def main():
     canvas = tk.Canvas(root, bg=bg, highlightthickness=0, bd=0)
     canvas.pack()
     sprite = canvas.create_image(0, 0, anchor="s")
+    # desk mode: copies of the paw + mouse at the in-between positions while it slides, so the paw stays joined
+    # to the arm (created first, so they sit underneath)
+    trail = [canvas.create_image(0, 0, anchor="s", state="hidden") for _ in range(6)]
     mouse_item = canvas.create_image(0, 0, anchor="s", state="hidden")  # desk mode: the cat's mouse, slides with yours
     with open(os.path.join(FRAMES, "font.json")) as f:
         font = json.load(f)
@@ -766,6 +769,8 @@ def main():
         # anything still showing a picture of the old size would point at a deleted image: reset it
         canvas.itemconfig(sprite, image="")
         canvas.itemconfig(mouse_item, image="", state="hidden")
+        for item in trail:
+            canvas.itemconfig(item, image="", state="hidden")
         for z in state["zs"]:
             canvas.delete(z["id"])
         state["zs"].clear()
@@ -1096,12 +1101,22 @@ def main():
         frame = cat.frame()
         if frame + "_m" not in look["images"]:  # only paw-on-mouse frames have a sliding mouse piece
             canvas.itemconfig(mouse_item, state="hidden")
+            for item in trail:
+                canvas.itemconfig(item, state="hidden")
             return
         reach = max(1, round(look["desk_size"][0] * 0.03))
         dx = round(max(-1.0, min(1.0, state["pv"][0] / 900)) * reach)
         dy = round(max(-1.0, min(1.0, state["pv"][1] / 900)) * reach)
-        canvas.itemconfig(mouse_item, image=look["images"][frame + "_m"], state="normal")  # mouse + paw together
+        piece = look["images"][frame + "_m"]
+        canvas.itemconfig(mouse_item, image=piece, state="normal")  # mouse + paw together
         canvas.coords(mouse_item, look["w"] // 2 + dx, look["wh"] + dy)
+        steps = max(abs(dx), abs(dy))
+        for i, item in enumerate(trail):  # fill the gap between the arm and the slid paw
+            if i < steps:
+                canvas.itemconfig(item, image=piece, state="normal")
+                canvas.coords(item, look["w"] // 2 + round(dx * i / steps), look["wh"] + round(dy * i / steps))
+            else:
+                canvas.itemconfig(item, state="hidden")
 
     def away_now(now):
         secs = idle_seconds() if WIN else (mac.idle() if mac else None)

@@ -14,7 +14,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; /* links like #get land below the pinned bar */ }
 body {
   margin: 0;
   overflow-x: clip; /* 3D-tilted things may poke past the edge; never let them make the page scroll sideways */
@@ -45,12 +45,22 @@ code { border-bottom-width: 1px; }
   position: relative;
   min-height: 100svh;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: 1fr auto auto;
+  padding-top: 4.5rem; /* room under the pinned bar */
   overflow: hidden;
   background:
     radial-gradient(60rem 30rem at 85% 15%, rgba(233, 168, 92, 0.12), transparent 70%);
 }
 .bar {
+  position: fixed; /* stays at the top while you scroll */
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: rgba(23, 32, 54, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(246, 234, 216, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -215,7 +225,7 @@ h1 {
   transition: transform 0.25s ease-out;
   will-change: transform;
 }
-.bar { position: relative; z-index: 1; }
+
 /* the night sky: one fixed backdrop behind the whole page, always under the content.
    Each layer drifts with the mouse and slides at its own speed as you scroll, for depth. */
 :root { --mx: 0; --my: 0; --sy: 0; }

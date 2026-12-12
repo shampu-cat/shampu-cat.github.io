@@ -251,12 +251,16 @@
     Math.random() < 0.6 ? jump(0, 650 + Math.random() * 250) : go("reach", "reach", 1);
     spawn("heart", "♥", cat.x, catEl.offsetHeight * 0.8, (Math.random() - 0.5) * 40);
   });
+  // Browsers also send pointermove when the page animates under a cursor that's standing still, so a "move"
+  // only counts when the cursor's position on screen actually changed.
+  let lastPointer = [NaN, NaN];
   addEventListener("pointermove", (e) => {
     const r = stage.getBoundingClientRect();
     pointer.x = e.clientX - r.left;
     pointer.y = e.clientY - r.top;
     pointer.inHero = e.clientY < r.top + 60 && e.clientY > r.top - document.querySelector(".hero").offsetHeight;
-    pointer.movedAt = performance.now();
+    if (e.clientX !== lastPointer[0] || e.clientY !== lastPointer[1]) pointer.movedAt = performance.now();
+    lastPointer = [e.clientX, e.clientY];
   });
 
   // ---------------------------------------------------------------- desk mode demo
@@ -325,8 +329,19 @@
     }
   });
 
-  let deskMouse = [0, 0];
-  addEventListener("pointermove", (e) => (deskMouse = [e.clientX, e.clientY]));
+  // the visitor's mouse, as the desk cat sees it: where it is, when it last moved, how fast, buttons held
+  let deskMouse = [0, 0], deskMovedAt = -1e9, deskV = [0, 0], deskHeld = false, lastMove = performance.now();
+  addEventListener("pointermove", (e) => {
+    if (e.clientX === deskMouse[0] && e.clientY === deskMouse[1]) return; // not a real move (see above)
+    const now = performance.now(), dt = Math.max(1, now - lastMove);
+    deskV = [deskV[0] * 0.6 + ((e.clientX - deskMouse[0]) / dt) * 0.4, deskV[1] * 0.6 + ((e.clientY - deskMouse[1]) / dt) * 0.4];
+    deskMouse = [e.clientX, e.clientY];
+    deskMovedAt = lastMove = now;
+  });
+  addEventListener("pointerdown", () => (deskHeld = true));
+  addEventListener("pointerup", () => (deskHeld = false));
+  [0, 1, 2].forEach((r) => [0, 1, 2].forEach((c) =>
+    ["mouse", "click"].forEach((k) => { load(`desk_${k}_look_${r}_${c}`); load(`desk_${k}_look_${r}_${c}_m`); })));
 
   // ---------------------------------------------------------------- depth: mouse and scroll
   // JS only measures; CSS turns the numbers into 3D (style.css, "depth"). Nothing moves with reduced motion.
@@ -390,13 +405,36 @@
     const b = now - blinkAt;
     if (b < 450) return ["desk_0_3", "desk_0_4", "desk_0_5"][Math.floor(b / 150)];
     if (Math.random() < 0.004) blinkAt = now;
-    if (now - lastKey < 800) return "desk_0_0";
     const r = deskCat.getBoundingClientRect();
     const dx = deskMouse[0] - (r.left + r.width / 2);
     const dy = deskMouse[1] - (r.top + r.height * 0.3);
     const col = dx < -80 ? 0 : dx > 80 ? 2 : 1;
     const row = dy < -80 ? 0 : dy > 80 ? 2 : 1;
+    if (deskHeld && deskVisible) return `desk_click_look_${row}_${col}`; // paw presses the mouse, head follows
+    if (now - deskMovedAt < 600 && deskVisible) return `desk_mouse_look_${row}_${col}`; // paw on the mouse
+    if (now - lastKey < 800) return "desk_0_0";
     return `desk_look_${row}_${col}`;
+  }
+
+  // the desk cat's frame, plus (for paw-on-mouse frames) its mouse and paw, slid the way your mouse moves
+  function paintDesk(name, now) {
+    const body = load(name), piece = images[name + "_m"];
+    if (!body.complete || !body.naturalWidth || (piece && !piece.complete)) return false;
+    const moving = now - deskMovedAt < 150;
+    const nudge = (v) => (moving ? Math.round(Math.max(-1, Math.min(1, v / 1.5)) * 3) : 0);
+    const ox = piece ? nudge(deskV[0]) : 0, oy = piece ? nudge(deskV[1]) : 0;
+    const key = `${name}:${ox}:${oy}`;
+    if (key === deskShown) return true;
+    const ctx = deskCat.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, deskCat.width, deskCat.height);
+    ctx.drawImage(body, 0, 0);
+    if (piece) { // the paw and mouse, plus a trail at the in-between positions so the paw stays joined to the arm
+      const steps = Math.max(Math.abs(ox), Math.abs(oy));
+      for (let k = 0; k <= steps; k++) ctx.drawImage(piece, Math.round((ox * k) / (steps || 1)), Math.round((oy * k) / (steps || 1)));
+    }
+    deskShown = key;
+    return true;
   }
 
   // ---------------------------------------------------------------- one loop for both
@@ -407,7 +445,7 @@
     step(dt, now);
     draw();
     const d = deskFrame(now);
-    if (d !== deskShown && paint(deskCat, d, 1)) deskShown = d; // CSS scales it up, pixel-sharp
+    paintDesk(d, now); // drawn at its own size; CSS scales it up, pixel-sharp
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
