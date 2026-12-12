@@ -59,7 +59,7 @@ To have Shampu start with Windows, put a shortcut to `Shampu.exe` in `shell:star
 Shampu sits at its own little keyboard and mouse.
 - When you type, it taps with the paw on that side, the key lights up and the letter floats away in colour.
 - When you move your mouse, its paw goes onto its mouse and both slide along; its head follows your cursor. Hold a button and it presses its mouse.
-- Type **meow**, anywhere, and Shampu meows back.
+- There's an easter egg hidden in Desk mode. See if you can find it.
 
 ## What Shampu sees
 - Shampu only reads your keyboard while **Desk mode** is on. It uses the key only to pick a paw, light a key and show a letter. **Nothing is saved or sent anywhere.**
@@ -99,7 +99,7 @@ The petting frames (`pet_*`) come from the bottom row of `art/petting.png`.
 <summary>Checks</summary>
 
 - `python cat_pet.py --check` simulates an hour of Shampu's life, plus Desk mode, petting, chasing and running off.
-- `python tools/live_check.py` opens the real window for a few seconds with pretend typing (including "meow" and a password box), changes size, turns Desk mode off and on, naps and quits. It prints `ok` if nothing went wrong.
+- `python tools/live_check.py` opens the real window for a few seconds with pretend typing (including a password box and the easter egg), changes size, turns Desk mode off and on, naps and quits. It prints `ok` if nothing went wrong.
 - Both run on Windows for every push, and every `v*` tag builds `Shampu.exe` and attaches it to a release ([workflow](.github/workflows/build.yml)).
 </details>
 

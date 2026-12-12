@@ -22,7 +22,7 @@ body {
   font: 400 1.125rem/1.6 var(--body);
   -webkit-font-smoothing: antialiased;
 }
-img { image-rendering: pixelated; }
+img, canvas { image-rendering: pixelated; }
 a { color: var(--eye); text-underline-offset: 0.2em; }
 a:focus-visible, .button:focus-visible { outline: 3px solid var(--nose); outline-offset: 4px; }
 h1, h2, h3 { font-family: var(--pixel); font-weight: 700; line-height: 1.05; margin: 0 0 0.5em; }
@@ -112,7 +112,6 @@ h1 {
   -webkit-user-drag: none;
   touch-action: none;
 }
-.cat.flip { scale: -1 1; }
 
 .taskbar {
   height: 52px;
@@ -123,15 +122,22 @@ h1 {
   gap: 0.6rem;
   padding: 0 1rem;
 }
-.taskbar span { width: 26px; height: 26px; border-radius: 6px; background: #26324f; }
-.taskbar .start { background: var(--eye); opacity: 0.85; }
-.taskbar .app:nth-child(3) { background: var(--fur); opacity: 0.6; }
+.taskbar [data-icon] {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.taskbar [data-icon] svg { width: 22px; height: 22px; }
+.taskbar [data-icon="start"] { background: #1f2b47; fill: var(--eye); }
+.taskbar [data-icon="folder"] { fill: var(--fur); }
+.taskbar [data-icon="terminal"] { fill: var(--paper); }
+.taskbar [data-icon="music"] { fill: var(--nose); }
 .taskbar .clock {
   margin-left: auto;
-  width: auto;
-  height: auto;
-  background: none;
-  font: 0.95rem var(--pixel);
+  font: 0.95rem var(--body);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 

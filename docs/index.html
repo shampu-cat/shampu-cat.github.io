@@ -37,10 +37,10 @@
   <p class="try" id="try">This one's real too. Move your cursor near Shampu, click to make it hop, or press and hold to pet it.</p>
 
   <div class="stage" id="stage" aria-label="Shampu walking along the taskbar">
-    <img class="cat" id="cat" src="assets/frames/idle_0.png" alt="Shampu the cat" draggable="false">
+    <canvas class="cat" id="cat" role="img" aria-label="Shampu the cat"></canvas>
   </div>
   <div class="taskbar" aria-hidden="true">
-    <span class="start"></span><span class="app"></span><span class="app"></span><span class="app"></span>
+    <span class="start" data-icon="start"></span><span data-icon="folder"></span><span data-icon="terminal"></span><span data-icon="music"></span>
     <span class="clock" id="clock">9:41</span>
   </div>
 </header>
@@ -51,11 +51,11 @@
       <h2>Desk mode: Shampu types with you</h2>
       <p>Go on, type something. Shampu taps with the paw on that side of the keyboard, the key lights up and
         your letter floats away in colour. Move your mouse and it watches where you go.</p>
-      <p>Type <kbd>m</kbd><kbd>e</kbd><kbd>o</kbd><kbd>w</kbd> and see what happens.</p>
+      <p>There's an easter egg hidden in Desk mode. See if you can find it.</p>
       <p class="note">In the app, typing into a password box only shows little paw prints, never the keys.</p>
     </div>
     <div class="desk-scene" id="deskScene">
-      <img id="deskCat" src="assets/frames/desk_0_0.png" alt="Shampu sitting at its own little keyboard" draggable="false">
+      <canvas id="deskCat" width="103" height="83" role="img" aria-label="Shampu sitting at its own little keyboard"></canvas>
       <span class="keylight" id="keylight"></span>
     </div>
   </section>

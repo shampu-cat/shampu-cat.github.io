@@ -31,6 +31,19 @@
   tickClock();
   setInterval(tickClock, 15000);
 
+  // ---------------------------------------------------------------- taskbar icons, drawn in pixels
+  const ICONS = {
+    start: ["..##.##..", "..##.##..", "##.....##", "##.###.##", "..#####..", ".#######.", ".#######.", "..#####.."],
+    folder: ["####......", "##########", "##########", "##########", "##########", "##########", "##########"],
+    terminal: ["#########", "#.......#", "#.#.....#", "#..#....#", "#.#..##.#", "#.......#", "#########"],
+    music: ["...####", "...#..#", "...#..#", "...#..#", ".###.##", "####.##", ".##...."],
+  };
+  document.querySelectorAll(".taskbar [data-icon]").forEach((el) => {
+    const rows = ICONS[el.dataset.icon];
+    const rects = rows.flatMap((row, y) => [...row].map((c, x) => (c === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "")));
+    el.innerHTML = `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rects.join("")}</svg>`;
+  });
+
   // ---------------------------------------------------------------- the roaming cat in the hero
   const stage = document.getElementById("stage");
   const catEl = document.getElementById("cat");
@@ -51,18 +64,31 @@
     return [`${row}_${order[i]}`, FACES[row] && FACES[row] !== cat.facing];
   }
 
+  // Frames are painted onto a canvas, and only once they're loaded: swapping an <img>'s src can show
+  // nothing for a moment while the browser decodes the next picture, which made Shampu blink out.
+  function paint(canvas, name, scale) {
+    const img = load(name);
+    if (!img.complete || !img.naturalWidth) return false; // not ready yet: keep showing the last frame
+    const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return true;
+  }
+
+  let lastScale = 0;
   function draw() {
     const [name, flip] = frameName();
-    if (name !== lastFrame) {
-      const img = load(name);
-      catEl.src = img.src;
-      if (img.naturalWidth) catEl.style.width = img.naturalWidth * S() + "px";
-      else img.onload = () => (catEl.style.width = img.naturalWidth * S() + "px");
+    if ((name !== lastFrame || S() !== lastScale) && paint(catEl, name, S())) {
       lastFrame = name;
+      lastScale = S();
     }
-    catEl.classList.toggle("flip", !!flip);
+    // move first, then mirror in place: mirroring before moving would mirror the position too and send
+    // Shampu off the left edge whenever it turned around
     const w = catEl.offsetWidth;
-    catEl.style.transform = `translate(${cat.x - w / 2}px, ${-cat.y}px)`;
+    catEl.style.transform = `translate(${cat.x - w / 2}px, ${-cat.y}px)` + (flip ? " scaleX(-1)" : "");
   }
 
   function jump(vx, power) {
@@ -293,7 +319,7 @@
     step(dt, now);
     draw();
     const d = deskFrame(now);
-    if (d !== deskShown) { deskCat.src = load(d).src; deskShown = d; }
+    if (d !== deskShown && paint(deskCat, d, 1)) deskShown = d; // CSS scales it up, pixel-sharp
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

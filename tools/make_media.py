@@ -84,7 +84,7 @@ def desk_gif():
     kx0, ky0, kx1, ky1 = desk["keyboard"]
     base = frame("desk_0_0")
     W, H = 150, 125
-    text = "HELLO MEOW"
+    text = "HI SHAMPU"
     out, floats = [], []
     for i in range(len(text) * 4 + 12):
         c = canvas(W, H)
