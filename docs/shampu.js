@@ -38,15 +38,23 @@
     terminal: ["#########", "#.......#", "#.#.....#", "#..#....#", "#.#..##.#", "#.......#", "#########"],
     music: ["...####", "...#..#", "...#..#", "...#..#", ".###.##", "####.##", ".##...."],
   };
-  document.querySelectorAll(".taskbar [data-icon]").forEach((el) => {
-    const rows = ICONS[el.dataset.icon];
-    const rects = rows.flatMap((row, y) => [...row].map((c, x) => (c === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "")));
-    el.innerHTML = `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rects.join("")}</svg>`;
-  });
+  // pixel rows -> an SVG; with an outline colour, each lit pixel also gets a dark edge (like the app's Zs)
+  function pixelSvg(rows, outline) {
+    const on = new Set(), edge = new Set();
+    rows.forEach((row, y) => [...row].forEach((c, x) => c === "#" && on.add(`${x + 1},${y + 1}`)));
+    if (outline) on.forEach((k) => { const [x, y] = k.split(",").map(Number);
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => !on.has(`${x + dx},${y + dy}`) && edge.add(`${x + dx},${y + dy}`)); });
+    const rect = (k, fill) => { const [x, y] = k.split(","); return `<rect x="${x}" y="${y}" width="1" height="1"${fill ? ` fill="${fill}"` : ""}/>`; };
+    return `<svg viewBox="0 0 ${rows[0].length + 2} ${rows.length + 2}" shape-rendering="crispEdges">` +
+      [...edge].map((k) => rect(k, outline)).join("") + [...on].map((k) => rect(k)).join("") + "</svg>";
+  }
+  document.querySelectorAll(".taskbar [data-icon]").forEach((el) => (el.innerHTML = pixelSvg(ICONS[el.dataset.icon])));
+  const Z_GLYPH = ["#####", "...#.", "..#..", ".#...", "#####"]; // the app's own Z
 
   // ---------------------------------------------------------------- the roaming cat in the hero
   const stage = document.getElementById("stage");
   const catEl = document.getElementById("cat");
+  const shadow = document.getElementById("catShadow");
   const S = () => (innerWidth < 760 ? 1.5 : 3); // drawn size
   const GRAVITY = 3200;
   const cat = { x: innerWidth * 0.62, y: 0, vx: 0, vy: 0, facing: -1, state: "idle", t: 0, at: 0, dur: 3, anim: "idle" };
@@ -89,6 +97,11 @@
     // Shampu off the left edge whenever it turned around
     const w = catEl.offsetWidth;
     catEl.style.transform = `translate(${cat.x - w / 2}px, ${-cat.y}px)` + (flip ? " scaleX(-1)" : "");
+    // a soft shadow on the taskbar: smaller and fainter the higher Shampu jumps
+    const lift = Math.max(0.35, 1 - cat.y / 450);
+    shadow.style.width = w * 0.7 + "px";
+    shadow.style.transform = `translate(${cat.x - w * 0.35}px, 0) scale(${lift})`;
+    shadow.style.opacity = lift;
   }
 
   function jump(vx, power) {
@@ -104,6 +117,7 @@
     el.style.setProperty("--dx", dx + "px");
     stage.appendChild(el);
     setTimeout(() => el.remove(), 2500);
+    return el;
   }
 
   const clicks = [];
@@ -134,6 +148,7 @@
         cat.facing = cat.target > cat.x ? 1 : -1;
         cat.x += cat.facing * (cat.state === "walk" ? 90 : 300) * SPEED * dt;
         if (chasing) go("chase", "run", 8);
+        else if (idleFor > 25 && !cat.fleeing) go("sleep", "sleep", 1e9); // nobody around: lies down where it is
         else if ((cat.target - cat.x) * cat.facing <= 0 || cat.t > cat.dur) { cat.fleeing = false; go("idle"); }
         break;
       }
@@ -180,7 +195,11 @@
         if (idleFor < 0.5) jump(0, 700); // you're back: hops awake
         else if (now - (cat.lastZ || 0) > 1300) {
           cat.lastZ = now;
-          spawn("z", "z", cat.x - cat.facing * 40, 60, -cat.facing * 12);
+          // from the head end (the sleeping frames face left unless mirrored), sized like the app's Zs
+          const w = catEl.offsetWidth;
+          const z = spawn("z", "", cat.x + cat.facing * w * 0.3, catEl.offsetHeight * 0.75, cat.facing * w * 0.15);
+          z.innerHTML = pixelSvg(Z_GLYPH, "#3a2a1f");
+          z.style.width = 10 * S() + "px";
         }
         break;
     }
@@ -235,7 +254,7 @@
   const COLOURS = ["#ff6b6b", "#ffa94d", "#ffe066", "#69db7c", "#38d9a9", "#4dabf7", "#9775fa", "#f783ac"];
   const ROWS = ["`1234567890-=", "qwertyuiop[]\\", "asdfghjkl;'", "zxcvbnm,./"];
   const INDENT = [0, 1.5, 1.75, 2.25];
-  const meowSound = new Audio("assets/meow.wav");
+  const meowSound = new Audio("assets/sound.wav");
   let kb = [17, 71, 72, 81];
   fetch(F + "desk.json").then((r) => r.json()).then((d) => (kb = d.keyboard)).catch(() => {});
   ["desk_0_0", "desk_0_3", "desk_0_4", "desk_0_5", ...["1", "2"].flatMap((p) => range(4).map((i) => `desk_${p}_${i + 1}`))]
@@ -296,6 +315,24 @@
 
   let deskMouse = [0, 0];
   addEventListener("pointermove", (e) => (deskMouse = [e.clientX, e.clientY]));
+
+  // ---------------------------------------------------------------- a little depth
+  if (!reduce) {
+    const heroCopy = document.querySelector(".hero-copy");
+    const deskSection = document.getElementById("desk");
+    addEventListener("pointermove", (e) => {
+      const fx = e.clientX / innerWidth - 0.5, fy = e.clientY / innerHeight - 0.5;
+      heroCopy.style.transform = `translate3d(${-fx * 14}px, ${-fy * 10}px, 0)`; // drifts against the mouse
+      const r = deskSection.getBoundingClientRect();
+      if (e.clientY > r.top && e.clientY < r.bottom) {
+        const sr = scene.getBoundingClientRect();
+        const dx = (e.clientX - (sr.left + sr.width / 2)) / innerWidth;
+        const dy = (e.clientY - (sr.top + sr.height / 2)) / innerHeight;
+        scene.style.transform = `rotateX(${(-dy * 10).toFixed(2)}deg) rotateY(${(dx * 14).toFixed(2)}deg)`;
+      }
+    });
+    deskSection.addEventListener("pointerleave", () => (scene.style.transform = ""));
+  }
 
   function deskFrame(now) {
     if (now - tapAt < 160 && tapPair) return "desk_" + tapPair[now - tapAt < 60 ? 0 : 1];

@@ -26,7 +26,7 @@ img, canvas { image-rendering: pixelated; }
 a { color: var(--eye); text-underline-offset: 0.2em; }
 a:focus-visible, .button:focus-visible { outline: 3px solid var(--nose); outline-offset: 4px; }
 h1, h2, h3 { font-family: var(--pixel); font-weight: 700; line-height: 1.05; margin: 0 0 0.5em; }
-h2 { font-size: clamp(2rem, 4.5vw, 3rem); }
+h2 { font-size: clamp(2rem, 4.5vw, 3rem); text-shadow: 0.04em 0.04em 0 var(--tabby), 0.07em 0.1em 0.12em rgba(5, 8, 18, 0.5); }
 h3 { font-size: 1.5rem; font-weight: 500; color: var(--fur); }
 p { margin: 0 0 1em; max-width: 62ch; }
 kbd, code {
@@ -72,7 +72,10 @@ h1 {
   letter-spacing: -0.01em;
   margin-bottom: 0.35em;
   color: var(--paper);
-  text-shadow: 0.06em 0.06em 0 var(--tabby);
+  /* extruded like a block of pixels: stepped layers in the cat's browns, then a soft drop */
+  text-shadow:
+    0.02em 0.02em 0 #c58a4e, 0.04em 0.04em 0 #a8723f, 0.06em 0.06em 0 var(--tabby),
+    0.08em 0.08em 0 #6e4529, 0.1em 0.16em 0.18em rgba(5, 8, 18, 0.55);
 }
 .lede { font-size: clamp(1.2rem, 2.2vw, 1.45rem); color: var(--paper); max-width: 34ch; }
 .small { font-size: 0.95rem; color: var(--muted); }
@@ -87,18 +90,18 @@ h1 {
   box-shadow: 4px 4px 0 var(--bar);
   transition: transform 80ms, box-shadow 80ms;
 }
-.button.primary { background: var(--eye); border-color: var(--eye); color: var(--night); }
+.button.primary {
+  background: var(--eye);
+  border-color: var(--eye);
+  color: var(--night);
+  box-shadow: 0 6px 0 #23866f, 0 10px 18px rgba(5, 8, 18, 0.45); /* a keycap you can press */
+}
+.button.primary:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #23866f, 0 14px 22px rgba(5, 8, 18, 0.45); }
+.button.primary:active { transform: translateY(5px); box-shadow: 0 1px 0 #23866f, 0 3px 6px rgba(5, 8, 18, 0.45); }
 .button:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--bar); }
 .button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--bar); }
 
-.try {
-  justify-self: end;
-  margin: 0 clamp(1.25rem, 5vw, 4rem) 0.5rem;
-  font-size: 0.95rem;
-  color: var(--muted);
-  max-width: 30ch;
-  text-align: right;
-}
+.try { margin-top: 2.5rem; font-size: 1rem; color: var(--fur); max-width: 44ch; }
 
 .stage { position: relative; height: 0; }
 .cat {
@@ -141,6 +144,17 @@ h1 {
   color: var(--muted);
 }
 
+.cat-shadow {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5), transparent);
+  pointer-events: none;
+}
+.hero-copy { transition: transform 0.25s ease-out; will-change: transform; }
+
 .z, .heart {
   position: absolute;
   font: 700 1.4rem var(--pixel);
@@ -150,6 +164,8 @@ h1 {
   animation: drift 2.4s ease-out forwards;
 }
 .heart { color: var(--nose); }
+.z { fill: #f4eee4; line-height: 0; }
+.z svg { width: 100%; display: block; }
 @keyframes drift {
   0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
   15% { opacity: 1; }
@@ -168,14 +184,30 @@ main section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
   align-items: center;
 }
 .note { color: var(--muted); font-size: 0.95rem; }
+.desk { perspective: 1100px; }
 .desk-scene {
+  transform-style: preserve-3d;
+  transition: transform 0.35s ease-out;
   position: relative;
   justify-self: center;
   width: calc(103px * var(--s));
   height: calc(83px * var(--s) + 9rem);
   --s: 4;
 }
-#deskCat { position: absolute; bottom: 0; left: 0; width: calc(103px * var(--s)); }
+#deskCat { position: absolute; bottom: 0; left: 0; width: calc(103px * var(--s)); transform: translateZ(30px); }
+/* the desk Shampu sits on: a slab of wood seen in perspective, with a soft shadow under it */
+.desk-top {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: calc(-3px * var(--s));
+  height: calc(34px * var(--s));
+  background: linear-gradient(#9b6a42, #7a5032);
+  border-radius: 10px;
+  transform: rotateX(62deg);
+  transform-origin: 50% 100%;
+  box-shadow: 0 30px 40px rgba(5, 8, 18, 0.55), inset 0 3px 0 #b98458;
+}
 .keylight { position: absolute; display: none; }
 .letter {
   position: absolute;
@@ -227,7 +259,7 @@ footer { padding: 3rem clamp(1.25rem, 5vw, 4rem); background: var(--bar); color:
   .desk, .moments li { grid-template-columns: 1fr; }
   .moments li:nth-child(even) img { order: 0; }
   .desk-scene { --s: 3; }
-  .try { justify-self: start; text-align: left; margin-bottom: 9.5rem; } /* room for Shampu below it */
+  .hero-copy { padding-bottom: 10rem; } /* room for Shampu below the text */
 }
 
 @media (prefers-reduced-motion: reduce) {

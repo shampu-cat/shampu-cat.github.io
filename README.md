@@ -106,6 +106,6 @@ The petting frames (`pet_*`) come from the bottom row of `art/petting.png`.
 ## Credits
 - Made by [Rahul Vashist](https://github.com/Rahul-Vashist).
 - Cat art drawn with ChatGPT, cut into frames by the scripts in `tools/`.
-- Meow sound: "funny meow" by x_bass6668 on [Pixabay](https://pixabay.com/), used under the Pixabay Content License.
+- Sound effect by x_bass6668 on [Pixabay](https://pixabay.com/), used under the Pixabay Content License.
 - Pop-up letters are small bitmaps rendered from Arial Rounded.
 - Code under the [MIT licence](LICENSE).
