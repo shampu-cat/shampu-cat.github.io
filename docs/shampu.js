@@ -27,7 +27,12 @@
 
   // ---------------------------------------------------------------- the taskbar clock
   const clock = document.getElementById("clock");
-  const tickClock = () => (clock.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  const date = document.getElementById("date");
+  const tickClock = () => {
+    const now = new Date();
+    clock.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    date.textContent = now.toLocaleDateString();
+  };
   tickClock();
   setInterval(tickClock, 15000);
 
@@ -37,6 +42,13 @@
     folder: ["####......", "##########", "##########", "##########", "##########", "##########", "##########"],
     terminal: ["#########", "#.......#", "#.#.....#", "#..#....#", "#.#..##.#", "#.......#", "#########"],
     music: ["...####", "...#..#", "...#..#", "...#..#", ".###.##", "####.##", ".##...."],
+    search: [".###...", "#...#..", "#...#..", "#...#..", ".###...", "....##.", ".....##"],
+    globe: ["..###..", ".#.#.#.", "#######", "#..#..#", "#######", ".#.#.#.", "..###.."],
+    night: ["..####", ".##...", "##....", "##....", ".##...", "..####"],
+    chevron: ["...#...", "..#.#..", ".#...#.", "#.....#"],
+    wifi: ["..#####..", ".##...##.", "##.###.##", "..##.##..", "....#....", "...###...", "....#...."],
+    volume: ["...#....", "..##.#..", "####..#.", "####..#.", "####..#.", "..##.#..", "...#...."],
+    battery: ["########.", "#......##", "#.####.##", "#.####.##", "#......##", "########."],
   };
   // pixel rows -> an SVG; with an outline colour, each lit pixel also gets a dark edge (like the app's Zs)
   function pixelSvg(rows, outline) {
@@ -316,22 +328,58 @@
   let deskMouse = [0, 0];
   addEventListener("pointermove", (e) => (deskMouse = [e.clientX, e.clientY]));
 
-  // ---------------------------------------------------------------- a little depth
+  // ---------------------------------------------------------------- depth: mouse and scroll
+  // JS only measures; CSS turns the numbers into 3D (style.css, "depth"). Nothing moves with reduced motion.
+  const root = document.documentElement;
+  const hero = document.querySelector(".hero");
+  const deskSection = document.getElementById("desk");
+  const depthEls = [...document.querySelectorAll("[data-depth]")];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function stars(el, count, size, colour) { // pixel stars as one box-shadow list
+    const w = innerWidth * 1.3, h = hero.offsetHeight * 1.2;
+    el.style.boxShadow = range(count).map(() =>
+      `${Math.round(Math.random() * w - w * 0.15)}px ${Math.round(Math.random() * h - h * 0.1)}px 0 ${colour}`).join(",");
+    el.style.width = el.style.height = size + "px";
+  }
+  stars(document.getElementById("starsFar"), 90, 2, "rgba(246,234,216,0.35)");
+  stars(document.getElementById("starsMid"), 45, 3, "rgba(246,234,216,0.55)");
+  stars(document.getElementById("starsNear"), 16, 4, "rgba(255,224,102,0.8)");
+  const moon = document.getElementById("moon"); // a pixel moon, drawn like the icons
+  const moonRows = range(15).map((y) => range(15).map((x) => ((x - 7) ** 2 + (y - 7) ** 2 <= 49 && (x - 10) ** 2 + (y - 5) ** 2 > 30 ? "#" : ".")).join(""));
+  moon.innerHTML = pixelSvg(moonRows);
+
+  let queued = false;
+  function measure() {
+    queued = false;
+    root.style.setProperty("--hs", clamp(scrollY / hero.offsetHeight, 0, 1).toFixed(3)); // how far past the hero
+    for (const el of depthEls) {
+      const r = el.getBoundingClientRect();
+      const p = clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1.2, 1.2); // -1 above .. 0 centre .. 1 below
+      el.style.setProperty("--p", p.toFixed(3));
+      el.style.setProperty("--ap", Math.abs(p).toFixed(3));
+      el.style.setProperty("--enter", clamp(p * 1.6, 0, 1).toFixed(3)); // 1 just arriving from below, 0 settled
+    }
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
   if (!reduce) {
-    const heroCopy = document.querySelector(".hero-copy");
-    const deskSection = document.getElementById("desk");
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    measure();
     addEventListener("pointermove", (e) => {
-      const fx = e.clientX / innerWidth - 0.5, fy = e.clientY / innerHeight - 0.5;
-      heroCopy.style.transform = `translate3d(${-fx * 14}px, ${-fy * 10}px, 0)`; // drifts against the mouse
+      root.style.setProperty("--mx", (e.clientX / innerWidth - 0.5).toFixed(3));
+      root.style.setProperty("--my", (e.clientY / innerHeight - 0.5).toFixed(3));
       const r = deskSection.getBoundingClientRect();
-      if (e.clientY > r.top && e.clientY < r.bottom) {
+      if (e.clientY > r.top && e.clientY < r.bottom) { // the desk turns toward the cursor
         const sr = scene.getBoundingClientRect();
-        const dx = (e.clientX - (sr.left + sr.width / 2)) / innerWidth;
-        const dy = (e.clientY - (sr.top + sr.height / 2)) / innerHeight;
-        scene.style.transform = `rotateX(${(-dy * 10).toFixed(2)}deg) rotateY(${(dx * 14).toFixed(2)}deg)`;
+        scene.style.setProperty("--tilt-x", ((e.clientX - (sr.left + sr.width / 2)) / innerWidth * 14).toFixed(2) + "deg");
+        scene.style.setProperty("--tilt-y", (-(e.clientY - (sr.top + sr.height / 2)) / innerHeight * 10).toFixed(2) + "deg");
       }
     });
-    deskSection.addEventListener("pointerleave", () => (scene.style.transform = ""));
+    deskSection.addEventListener("pointerleave", () => {
+      scene.style.setProperty("--tilt-x", "0deg");
+      scene.style.setProperty("--tilt-y", "0deg");
+    });
   }
 
   function deskFrame(now) {

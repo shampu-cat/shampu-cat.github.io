@@ -18,6 +18,12 @@
 <body>
 
 <header class="hero" id="top">
+  <div class="sky" aria-hidden="true">
+    <div class="layer" id="starsFar" style="--d: 0.35"></div>
+    <div class="layer" id="starsMid" style="--d: 0.7"></div>
+    <div class="layer moon" id="moon" style="--d: 0.5"></div>
+    <div class="layer" id="starsNear" style="--d: 1.2"></div>
+  </div>
   <nav class="bar">
     <a class="brand" href="#top"><img src="assets/frames/idle_0.png" alt="" width="28" height="27">Shampu</a>
     <a href="https://github.com/shampu-cat/shampu-cat.github.io">GitHub</a>
@@ -41,21 +47,34 @@
     <canvas class="cat" id="cat" role="img" aria-label="Shampu the cat"></canvas>
   </div>
   <div class="taskbar" aria-hidden="true">
-    <span class="start" data-icon="start"></span><span data-icon="folder"></span><span data-icon="terminal"></span><span data-icon="music"></span>
-    <span class="clock" id="clock">9:41</span>
+    <div class="tb-left"><span class="tb-icon" data-icon="night"></span><span class="tb-weather">12&deg;<small>Clear night</small></span></div>
+    <div class="tb-center">
+      <span class="tb-btn" data-icon="start"></span>
+      <span class="tb-search"><span class="tb-icon" data-icon="search"></span>Search</span>
+      <span class="tb-btn" data-icon="folder"></span>
+      <span class="tb-btn" data-icon="globe"></span>
+      <span class="tb-btn" data-icon="terminal"></span>
+      <span class="tb-btn" data-icon="music"></span>
+      <span class="tb-btn running"><img src="assets/frames/idle_0.png" alt=""></span>
+    </div>
+    <div class="tb-right">
+      <span class="tb-icon" data-icon="chevron"></span>
+      <span class="tb-tray"><span class="tb-icon" data-icon="wifi"></span><span class="tb-icon" data-icon="volume"></span><span class="tb-icon" data-icon="battery"></span></span>
+      <span class="tb-clock"><span id="clock">9:41</span><span id="date">12/12/2026</span></span>
+    </div>
   </div>
 </header>
 
 <main>
   <section class="desk" id="desk">
     <div class="desk-copy">
-      <h2>Desk mode: Shampu types with you</h2>
+      <h2 data-depth="title">Desk mode: Shampu types with you</h2>
       <p>Go on, type something. Shampu taps with the paw on that side of the keyboard, the key lights up and
         your letter floats away in colour. Move your mouse and it watches where you go.</p>
       <p>There's an easter egg hidden in Desk mode. See if you can find it.</p>
       <p class="note">In the app, typing into a password box only shows little paw prints, never the keys.</p>
     </div>
-    <div class="desk-scene" id="deskScene">
+    <div class="desk-scene" id="deskScene" data-depth="desk">
       <span class="desk-top" aria-hidden="true"></span>
       <canvas id="deskCat" width="103" height="83" role="img" aria-label="Shampu sitting at its own little keyboard"></canvas>
       <span class="keylight" id="keylight"></span>
@@ -63,24 +82,24 @@
   </section>
 
   <section class="things">
-    <h2>Little things Shampu does</h2>
+    <h2 data-depth="title">Little things Shampu does</h2>
     <ul class="moments">
-      <li>
+      <li data-depth="card">
         <img src="media/walk.gif" alt="Shampu walking, then running along the taskbar" loading="lazy" width="660" height="288">
         <div><h3>Wanders the taskbar</h3><p>Shampu strolls, trots and sits along the top of your taskbar, never
           over the apps you're using.</p></div>
       </li>
-      <li>
+      <li data-depth="card">
         <img src="media/reach.gif" alt="Shampu on its hind legs swatting at the cursor" loading="lazy" width="390" height="390">
         <div><h3>Chases your cursor</h3><p>Wiggle your mouse nearby and Shampu gives chase. Hold it just out of
           reach and it leaps, then stands up and swats at it.</p></div>
       </li>
-      <li>
+      <li data-depth="card">
         <img src="media/sleep.gif" alt="Shampu curled up asleep with floating Zs" loading="lazy" width="420" height="330">
         <div><h3>Naps when you're away</h3><p>After a few quiet minutes Shampu daydreams, then curls up for a
           nap. Touch your keyboard or mouse and it hops awake.</p></div>
       </li>
-      <li>
+      <li data-depth="card">
         <img src="media/pet.gif" alt="Shampu with its eyes shut and little hearts while being petted" loading="lazy" width="390" height="330">
         <div><h3>Loves a pat</h3><p>Press and hold to pet Shampu. Drag it to pick it up by the scruff and fling
           it across the screen. Click it too many times and it runs off in a huff.</p></div>
@@ -89,19 +108,19 @@
   </section>
 
   <section class="get" id="get">
-    <h2>Get Shampu</h2>
+    <h2 data-depth="title">Get Shampu</h2>
     <ol class="steps">
-      <li><a href="https://github.com/shampu-cat/shampu-cat.github.io/releases/latest/download/Shampu.exe">Download Shampu.exe</a> from the latest release.</li>
-      <li>Double-click it. Windows may say it doesn't recognise the app, because it isn't signed: choose
+      <li data-depth="step"><a href="https://github.com/shampu-cat/shampu-cat.github.io/releases/latest/download/Shampu.exe">Download Shampu.exe</a> from the latest release.</li>
+      <li data-depth="step">Double-click it. Windows may say it doesn't recognise the app, because it isn't signed: choose
         <em>More info</em>, then <em>Run anyway</em>.</li>
-      <li>Right-click Shampu to change its size, switch on Desk mode, send it for a nap or say goodbye.</li>
+      <li data-depth="step">Right-click Shampu to change its size, switch on Desk mode, send it for a nap or say goodbye.</li>
     </ol>
     <p class="small">Prefer Python? Clone the repo and double-click <code>Start Shampu.bat</code>, or run
       <code>build.bat</code> to make your own <code>Shampu.exe</code>.</p>
   </section>
 
   <section class="privacy">
-    <h2>What Shampu sees</h2>
+    <h2 data-depth="title">What Shampu sees</h2>
     <p>Shampu only watches your keyboard while Desk mode is on, and only to choose a paw, light a key and show
       a letter. Nothing is saved or sent anywhere. In password boxes it shows paw prints instead of letters.</p>
     <p>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd> to let every click pass straight through Shampu, for
