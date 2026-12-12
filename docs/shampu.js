@@ -25,6 +25,11 @@
   const FACES = { walk: 1, run: 1, jump: 1, reach: 1, pet: 1, sleep: -1 };
   Object.values(ANIMS).forEach(([row, order]) => order.forEach((i) => load(`${row}_${i}`)));
 
+  // ---------------------------------------------------------------- the top bar frosts up as you scroll
+  const frostBar = () => document.documentElement.style.setProperty("--bar-a", Math.min(1, scrollY / 240).toFixed(3));
+  addEventListener("scroll", frostBar, { passive: true });
+  frostBar();
+
   // ---------------------------------------------------------------- the taskbar clock
   const clock = document.getElementById("clock");
   const date = document.getElementById("date");

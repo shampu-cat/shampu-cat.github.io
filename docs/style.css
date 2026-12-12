@@ -57,10 +57,11 @@ code { border-bottom-width: 1px; }
   left: 0;
   right: 0;
   z-index: 20;
-  background: rgba(23, 32, 54, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(246, 234, 216, 0.08);
+  /* clear at the top of the page, frosting up as you scroll (--bar-a: 0..1 from shampu.js) */
+  background: rgba(23, 32, 54, calc(0.72 * var(--bar-a, 0)));
+  backdrop-filter: blur(calc(14px * var(--bar-a, 0)));
+  -webkit-backdrop-filter: blur(calc(14px * var(--bar-a, 0)));
+  border-bottom: 1px solid rgba(246, 234, 216, calc(0.08 * var(--bar-a, 0)));
   display: flex;
   justify-content: space-between;
   align-items: center;
