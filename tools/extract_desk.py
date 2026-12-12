@@ -4,8 +4,8 @@ usage: python extract_desk.py BASE_SHEET OUT_DIR KEYBOARD_WIDTH [PAW_SHEET [DOWN
   PAW_SHEET        "Pixel-Art Tabby Cat Sprite Sheet.png" (paw on / clicking the mouse while looking around)
   DOWN_LEFT_SHEET  "Pixel Tabby Cat Keyboard Sprite Sheet (1).png" (only its resting, looking down-left frame)
   KEYBOARD_WIDTH how wide the keyboard comes out, in pixels (mini 38, normal 54, big 78)
-Writes desk_*.png, a _m.png piece (mouse + the paw on it, so they slide together) for every paw-on-mouse
-frame, and desk.json with the keyboard and mouse boxes, used to light up keys and buttons."""
+Writes desk_*.png, a _m.png piece (mouse + the paw on it, so they slide together) and a _p.png (the paw alone,
+for the in-between positions while sliding) for every paw-on-mouse frame, and desk.json with the keyboard and mouse boxes, used to light up keys and buttons."""
 import json
 import os
 import sys
@@ -253,6 +253,8 @@ def split_mouse(a, top, x1):
     body[paw | mouse, 3] = 0
     piece = np.zeros_like(a)
     piece[paw | mouse] = a[paw | mouse]
+    paw_only = np.zeros_like(a)  # drawn at the in-between positions while sliding, so the paw stays joined to the arm
+    paw_only[paw] = a[paw]
     # paint what the paw hid so sliding leaves no hole: over the keyboard the keys carry on from the left;
     # above it, the surrounding fur is blended inward (copying from one side smeared ghost paws or streaks)
     on_keys = np.zeros((H, W), bool)
@@ -260,7 +262,7 @@ def split_mouse(a, top, x1):
     hole = paw & ~mouse_area
     spread(body, hole & on_keys, ((0, -1),), depth=W)
     smooth_fill(body, hole & ~on_keys)
-    return body, piece
+    return body, piece, paw_only
 
 
 def main():
@@ -308,7 +310,8 @@ def main():
                 continue  # only used for its head
             if paw_on_mouse(name):
                 mice[name] = list(mouse_box(full, top, x1))
-                body, piece = split_mouse(full, top, x1)
+                body, piece, paw_only = split_mouse(full, top, x1)
+                Image.fromarray(paw_only).save(os.path.join(out, f"{name}_p.png"))
                 Image.fromarray(body).save(os.path.join(out, f"{name}.png"))
                 Image.fromarray(piece).save(os.path.join(out, f"{name}_m.png"))
             else:

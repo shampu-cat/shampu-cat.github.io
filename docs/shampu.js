@@ -341,7 +341,7 @@
   addEventListener("pointerdown", () => (deskHeld = true));
   addEventListener("pointerup", () => (deskHeld = false));
   [0, 1, 2].forEach((r) => [0, 1, 2].forEach((c) =>
-    ["mouse", "click"].forEach((k) => { load(`desk_${k}_look_${r}_${c}`); load(`desk_${k}_look_${r}_${c}_m`); })));
+    ["mouse", "click"].forEach((k) => ["", "_m", "_p"].forEach((part) => load(`desk_${k}_look_${r}_${c}${part}`)))));
 
   // ---------------------------------------------------------------- depth: mouse and scroll
   // JS only measures; CSS turns the numbers into 3D (style.css, "depth"). Nothing moves with reduced motion.
@@ -418,8 +418,8 @@
 
   // the desk cat's frame, plus (for paw-on-mouse frames) its mouse and paw, slid the way your mouse moves
   function paintDesk(name, now) {
-    const body = load(name), piece = images[name + "_m"];
-    if (!body.complete || !body.naturalWidth || (piece && !piece.complete)) return false;
+    const body = load(name), piece = images[name + "_m"], paw = images[name + "_p"];
+    if (!body.complete || !body.naturalWidth || (piece && !piece.complete) || (paw && !paw.complete)) return false;
     const moving = now - deskMovedAt < 150;
     const nudge = (v) => (moving ? Math.round(Math.max(-1, Math.min(1, v / 1.5)) * 3) : 0);
     const ox = piece ? nudge(deskV[0]) : 0, oy = piece ? nudge(deskV[1]) : 0;
@@ -429,9 +429,10 @@
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, deskCat.width, deskCat.height);
     ctx.drawImage(body, 0, 0);
-    if (piece) { // the paw and mouse, plus a trail at the in-between positions so the paw stays joined to the arm
-      const steps = Math.max(Math.abs(ox), Math.abs(oy));
-      for (let k = 0; k <= steps; k++) ctx.drawImage(piece, Math.round((ox * k) / (steps || 1)), Math.round((oy * k) / (steps || 1)));
+    if (piece) { // the paw alone at the in-between positions (joins it to the arm), then the paw and mouse once
+      const steps = ox > 0 || oy > 0 ? Math.max(Math.abs(ox), Math.abs(oy)) : 0; // a gap only opens sliding right/down
+      for (let k = 0; k < steps && paw; k++) ctx.drawImage(paw, Math.round((ox * k) / steps), Math.round((oy * k) / steps));
+      ctx.drawImage(piece, ox, oy);
     }
     deskShown = key;
     return true;

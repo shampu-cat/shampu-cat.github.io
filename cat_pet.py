@@ -1110,10 +1110,12 @@ def main():
         piece = look["images"][frame + "_m"]
         canvas.itemconfig(mouse_item, image=piece, state="normal")  # mouse + paw together
         canvas.coords(mouse_item, look["w"] // 2 + dx, look["wh"] + dy)
-        steps = max(abs(dx), abs(dy))
-        for i, item in enumerate(trail):  # fill the gap between the arm and the slid paw
-            if i < steps:
-                canvas.itemconfig(item, image=piece, state="normal")
+        # the arm comes from the upper left: a gap only opens when the paw slides right or down
+        steps = max(abs(dx), abs(dy)) if dx > 0 or dy > 0 else 0
+        paw = look["images"].get(frame + "_p")
+        for i, item in enumerate(trail):  # the paw alone at the in-between positions: joins it to the arm, no ghost mouse
+            if paw and i < steps:
+                canvas.itemconfig(item, image=paw, state="normal")
                 canvas.coords(item, look["w"] // 2 + round(dx * i / steps), look["wh"] + round(dy * i / steps))
             else:
                 canvas.itemconfig(item, state="hidden")
