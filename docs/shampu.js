@@ -336,15 +336,17 @@
   const depthEls = [...document.querySelectorAll("[data-depth]")];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function stars(el, count, size, colour) { // pixel stars as one box-shadow list
-    const w = innerWidth * 1.3, h = hero.offsetHeight * 1.2;
+  function stars(el, count, size, colour) { // pixel stars as one box-shadow list, tall enough for its scroll speed
+    const d = parseFloat(el.style.getPropertyValue("--d"));
+    const w = innerWidth * 1.3, h = innerHeight * 1.1 + (document.documentElement.scrollHeight - innerHeight) * 0.18 * d;
+    count = Math.round(count * h / innerHeight);
     el.style.boxShadow = range(count).map(() =>
       `${Math.round(Math.random() * w - w * 0.15)}px ${Math.round(Math.random() * h - h * 0.1)}px 0 ${colour}`).join(",");
     el.style.width = el.style.height = size + "px";
   }
-  stars(document.getElementById("starsFar"), 90, 2, "rgba(246,234,216,0.35)");
-  stars(document.getElementById("starsMid"), 45, 3, "rgba(246,234,216,0.55)");
-  stars(document.getElementById("starsNear"), 16, 4, "rgba(255,224,102,0.8)");
+  stars(document.getElementById("starsFar"), 90, 2, "rgba(246,234,216,0.3)");
+  stars(document.getElementById("starsMid"), 45, 3, "rgba(246,234,216,0.45)");
+  stars(document.getElementById("starsNear"), 16, 4, "rgba(255,224,102,0.6)");
   const moon = document.getElementById("moon"); // a pixel moon, drawn like the icons
   const moonRows = range(15).map((y) => range(15).map((x) => ((x - 7) ** 2 + (y - 7) ** 2 <= 49 && (x - 10) ** 2 + (y - 5) ** 2 > 30 ? "#" : ".")).join(""));
   moon.innerHTML = pixelSvg(moonRows);
@@ -353,6 +355,7 @@
   function measure() {
     queued = false;
     root.style.setProperty("--hs", clamp(scrollY / hero.offsetHeight, 0, 1).toFixed(3)); // how far past the hero
+    root.style.setProperty("--sy", Math.round(scrollY)); // the star layers slide at their own speeds
     for (const el of depthEls) {
       const r = el.getBoundingClientRect();
       const p = clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1.2, 1.2); // -1 above .. 0 centre .. 1 below

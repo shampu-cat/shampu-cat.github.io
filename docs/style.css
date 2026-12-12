@@ -48,8 +48,7 @@ code { border-bottom-width: 1px; }
   grid-template-rows: auto 1fr auto auto;
   overflow: hidden;
   background:
-    radial-gradient(60rem 30rem at 85% 15%, rgba(233, 168, 92, 0.12), transparent 70%),
-    var(--night);
+    radial-gradient(60rem 30rem at 85% 15%, rgba(233, 168, 92, 0.12), transparent 70%);
 }
 .bar {
   display: flex;
@@ -104,7 +103,7 @@ h1 {
 
 .try { margin-top: 2.5rem; font-size: 1rem; color: var(--fur); max-width: 44ch; }
 
-.stage { position: relative; height: 0; }
+.stage { position: relative; height: 0; z-index: 3; } /* Shampu jumps in front of the text, not behind it */
 .cat {
   position: absolute;
   bottom: 0;
@@ -217,15 +216,23 @@ h1 {
   will-change: transform;
 }
 .bar { position: relative; z-index: 1; }
-.sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* the night sky: one fixed backdrop behind the whole page, always under the content.
+   Each layer drifts with the mouse and slides at its own speed as you scroll, for depth. */
+:root { --mx: 0; --my: 0; --sy: 0; }
+.sky { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .sky .layer {
   position: absolute;
   top: 0;
   left: 0;
-  transform: translate3d(calc(var(--mx) * var(--d) * -40px), calc(var(--my) * var(--d) * -28px + var(--hs) * var(--d) * 260px), 0);
-  transition: transform 0.4s ease-out;
+  transform: translate3d(calc(var(--mx) * var(--d) * -40px), calc(var(--my) * var(--d) * -28px - var(--sy) * var(--d) * 0.18px), 0);
 }
-.sky .moon {
+body > header, body > main, body > footer { position: relative; z-index: 1; }
+/* a soft halo of night colour around text, so stars behind it never get in the way of reading */
+main p, main li, main h3, .hero-copy p, .lede { text-shadow: 0 0 6px var(--night), 0 0 14px var(--night); }
+.moon {
+  position: absolute;
+  transform: translate3d(calc(var(--mx) * var(--d) * -40px), calc(var(--my) * var(--d) * -28px + var(--hs) * 120px), 0);
+  transition: transform 0.4s ease-out;
   top: 9%;
   left: auto;
   right: 12%;
@@ -234,7 +241,7 @@ h1 {
   opacity: 0.9;
   filter: drop-shadow(0 0 28px rgba(255, 224, 102, 0.35));
 }
-.sky .moon svg { fill: currentColor; display: block; width: 100%; }
+.moon svg { fill: currentColor; display: block; width: 100%; }
 
 [data-depth] { will-change: transform; --p: 0; --ap: 0; --enter: 0; }
 /* headings tip up into place as they come up from below */
@@ -257,13 +264,7 @@ h2[data-depth] {
   transform: translate3d(calc(var(--p) * var(--side) * -40px), 0, 0);
   opacity: calc(1 - var(--enter) * 0.7);
 }
-/* install steps arrive one after another, numbers popping forward */
-.steps { perspective: 800px; }
-.steps li[data-depth] {
-  transform: rotateY(calc(var(--enter) * -35deg)) translateX(calc(var(--enter) * 60px));
-  opacity: calc(1 - var(--enter) * 0.9);
-}
-.steps li[data-depth]::before { transform: translateZ(calc((1 - var(--enter)) * 40px)) scale(calc(1 + (1 - var(--enter)) * 0.15)); }
+
 
 .z, .heart {
   position: absolute;
@@ -287,7 +288,7 @@ h2[data-depth] {
 main section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 
 .desk {
-  background: var(--night-2);
+  background: rgba(29, 40, 67, 0.6);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 3rem;
@@ -357,7 +358,7 @@ main section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 }
 .moments li:nth-child(even) img { object-position: right center; }
 
-.get { background: var(--night-2); }
+.get { background: rgba(29, 40, 67, 0.6); }
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 1.5rem; max-width: 46rem; }
 .steps li { counter-increment: step; position: relative; padding-left: 3.5rem; }
 .steps li::before {
@@ -373,11 +374,10 @@ footer { padding: 3rem clamp(1.25rem, 5vw, 4rem); background: var(--bar); color:
 
 @media (max-width: 760px) {
   .tb-left, .tb-search, .tb-btn[data-icon="globe"], .tb-btn[data-icon="terminal"], .tb-right > .tb-icon { display: none; }
-  .sky .moon { display: none; } /* no room for it beside the headline */
+  .moon { display: none; } /* no room for it beside the headline */
   /* small screens: keep the tilt, drop the sideways slides that would push text off the edge */
   .moments li[data-depth] > div { transform: none; }
   .moments li[data-depth] img { transform: rotateX(calc(var(--p) * 14deg)) translateZ(calc(var(--ap) * -60px)); }
-  .steps li[data-depth] { transform: rotateY(calc(var(--enter) * -20deg)); }
   .taskbar { grid-template-columns: 1fr auto; }
   .tb-center { justify-self: start; }
   .desk, .moments li { grid-template-columns: 1fr; }

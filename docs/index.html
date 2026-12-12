@@ -17,13 +17,14 @@
 </head>
 <body>
 
+<div class="sky" aria-hidden="true">
+  <div class="layer" id="starsFar" style="--d: 0.35"></div>
+  <div class="layer" id="starsMid" style="--d: 0.7"></div>
+  <div class="layer" id="starsNear" style="--d: 1.2"></div>
+</div>
+
 <header class="hero" id="top">
-  <div class="sky" aria-hidden="true">
-    <div class="layer" id="starsFar" style="--d: 0.35"></div>
-    <div class="layer" id="starsMid" style="--d: 0.7"></div>
-    <div class="layer moon" id="moon" style="--d: 0.5"></div>
-    <div class="layer" id="starsNear" style="--d: 1.2"></div>
-  </div>
+  <div class="moon" id="moon" aria-hidden="true" style="--d: 0.5"></div>
   <nav class="bar">
     <a class="brand" href="#top"><img src="assets/frames/idle_0.png" alt="" width="28" height="27">Shampu</a>
     <a href="https://github.com/shampu-cat/shampu-cat.github.io">GitHub</a>
@@ -110,10 +111,10 @@
   <section class="get" id="get">
     <h2 data-depth="title">Get Shampu</h2>
     <ol class="steps">
-      <li data-depth="step"><a href="https://github.com/shampu-cat/shampu-cat.github.io/releases/latest/download/Shampu.exe">Download Shampu.exe</a> from the latest release.</li>
-      <li data-depth="step">Double-click it. Windows may say it doesn't recognise the app, because it isn't signed: choose
+      <li><a href="https://github.com/shampu-cat/shampu-cat.github.io/releases/latest/download/Shampu.exe">Download Shampu.exe</a> from the latest release.</li>
+      <li>Double-click it. Windows may say it doesn't recognise the app, because it isn't signed: choose
         <em>More info</em>, then <em>Run anyway</em>.</li>
-      <li data-depth="step">Right-click Shampu to change its size, switch on Desk mode, send it for a nap or say goodbye.</li>
+      <li>Right-click Shampu to change its size, switch on Desk mode, send it for a nap or say goodbye.</li>
     </ol>
     <p class="small">Prefer Python? Clone the repo and double-click <code>Start Shampu.bat</code>, or run
       <code>build.bat</code> to make your own <code>Shampu.exe</code>.</p>
