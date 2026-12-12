@@ -1,0 +1,91 @@
+"""Run the real Shampu window for a few seconds with fake keyboard/mouse input and check nothing goes wrong.
+usage: python tools/live_check.py        (Windows or Mac; opens Shampu briefly, plays the meow once)
+Types with Shift, types "meow", types in a pretend password box, changes size while letters are floating,
+turns Desk mode off and on, takes a nap and says Goodbye from the right-click menu.
+Passes if no error was logged and the window closed by itself. Your saved settings are not touched."""
+import os
+import sys
+import tempfile
+import threading
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import cat_pet as c  # noqa: E402
+import tkinter  # noqa: E402
+
+log = os.path.join(tempfile.mkdtemp(), "errors.log")
+c.ERROR_LOG = log
+c.load_settings = lambda: {"size": "normal", "desk": True, "keys_day": "", "keys_today": 0}
+c.save_settings = lambda settings: None
+sounds = []
+c.play_sound = lambda path: sounds.append(path)
+
+M, E, O, W, SHIFT = ord("M"), ord("E"), ord("O"), ord("W"), 0xA0
+script = [[], [SHIFT], [M], [E], [O], [W], [ord("H")], [ord("I")], [0x20], [ord("Q"), ord("P")]] + [[]] * 5
+secret = [[ord("S")], [ord("E")], [ord("C")]]  # typed while "a password box has the keyboard"
+state = {"private": False}
+
+
+def keys(_was_down=None):
+    if script:
+        return script.pop(0)
+    if secret:
+        state["private"] = True
+        return secret.pop(0)
+    state["private"] = False
+    return [ord("A")]  # keep typing, so letters are floating when the size changes
+
+
+class FakeMac:
+    poll = staticmethod(keys)
+
+    def buttons(self):
+        return False, False
+
+    def idle(self):
+        return 0.0
+
+    def secure(self):
+        return state["private"]
+
+
+c.mac_input = lambda: FakeMac()
+c.poll_keys = keys
+c.mouse_buttons = lambda: (False, False)
+c.password_field_check = lambda: (lambda: state["private"])
+
+steps = []
+
+
+def pick(root, label):
+    menu = [w for w in root.winfo_children() if w.winfo_class() == "Menu"][0]
+    for i in range(menu.index("end") + 1):
+        if menu.type(i) != "separator" and menu.entrycget(i, "label").startswith(label):
+            steps.append(label)
+            menu.invoke(i)
+            return
+    raise AssertionError(f"no menu item {label!r}")
+
+
+real_mainloop = tkinter.Tk.mainloop
+
+
+def mainloop(root, n=0):
+    for ms, label in [(1500, "Big size"), (2000, "Desk mode"), (2500, "Desk mode"), (3000, "Take a nap"),
+                      (3500, "Normal size"), (4000, "Goodbye")]:
+        root.after(ms, lambda label=label: pick(root, label))
+    real_mainloop(root, n)
+
+
+tkinter.Tk.mainloop = mainloop
+threading.Timer(15, lambda: (print("FAIL: Shampu did not close", flush=True), os._exit(1))).start()
+c.main()
+
+problems = []
+if os.path.exists(log):
+    problems.append("errors were logged:\n" + open(log).read())
+if len(sounds) != 1:
+    problems.append(f"expected one meow, got {len(sounds)}")
+if steps != ["Big size", "Desk mode", "Desk mode", "Take a nap", "Normal size", "Goodbye"]:
+    problems.append(f"menu steps ran: {steps}")
+print("FAIL:\n" + "\n".join(problems) if problems else "ok: typed, meowed, password box, sizes, desk off/on, nap, goodbye", flush=True)
+os._exit(1 if problems else 0)

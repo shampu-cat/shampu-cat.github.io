@@ -1,0 +1,6 @@
+__pycache__/
+build/
+dist/
+*.spec
+Shampu.exe
+.DS_Store

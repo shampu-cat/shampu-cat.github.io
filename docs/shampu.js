@@ -1,0 +1,300 @@
+// Shampu on the web: a small version of the real app's behaviour, using its own frames.
+(() => {
+  const F = "assets/frames/";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const images = {};
+  const load = (name) => images[name] || (images[name] = Object.assign(new Image(), { src: F + name + ".png" }));
+  const range = (n) => [...Array(n).keys()];
+  const SPEED = 0.7; // the app's ANIM_SPEED
+
+  // (sheet row, frames, fps, loops) and which way each row faces: 1 right, -1 left, 0 the viewer
+  const ANIMS = {
+    idle: ["idle", [...Array(14).fill(0), 1, 2, 3, 4, 5, 6, 7], 6, true],
+    walk: ["walk", range(8), 10, true],
+    run: ["run", range(8), 16, true],
+    sleep: ["sleep", range(8), 2.5, true],
+    pet_in: ["pet", [3, 4], 4, false],
+    pet: ["pet", [5, 6, 7, 6], 3, true],
+    reach: ["reach", range(6), 8, true],
+    crouch: ["jump", [0, 1, 1], 12, false],
+    rise: ["jump", [2], 1, true],
+    apex: ["jump", [3], 1, true],
+    fall: ["jump", [4], 1, true],
+    land: ["jump", [5, 6, 7], 12, false],
+  };
+  const FACES = { walk: 1, run: 1, jump: 1, reach: 1, pet: 1, sleep: -1 };
+  Object.values(ANIMS).forEach(([row, order]) => order.forEach((i) => load(`${row}_${i}`)));
+
+  // ---------------------------------------------------------------- the taskbar clock
+  const clock = document.getElementById("clock");
+  const tickClock = () => (clock.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  tickClock();
+  setInterval(tickClock, 15000);
+
+  // ---------------------------------------------------------------- the roaming cat in the hero
+  const stage = document.getElementById("stage");
+  const catEl = document.getElementById("cat");
+  const S = () => (innerWidth < 760 ? 1.5 : 3); // drawn size
+  const GRAVITY = 3200;
+  const cat = { x: innerWidth * 0.62, y: 0, vx: 0, vy: 0, facing: -1, state: "idle", t: 0, at: 0, dur: 3, anim: "idle" };
+  const pointer = { x: -1e4, y: -1e4, movedAt: performance.now(), inHero: false };
+  let lastFrame = "";
+
+  const go = (state, anim = state, dur = 2 + Math.random() * 3) => Object.assign(cat, { state, anim, t: 0, at: 0, dur });
+  const animDone = () => { const [, o, fps, loop] = ANIMS[cat.anim]; return !loop && cat.at * fps * SPEED >= o.length; };
+  const width = () => stage.clientWidth;
+
+  function frameName() {
+    const [row, order, fps, loop] = ANIMS[cat.anim];
+    let i = Math.floor(cat.at * fps * SPEED);
+    i = loop ? i % order.length : Math.min(i, order.length - 1);
+    return [`${row}_${order[i]}`, FACES[row] && FACES[row] !== cat.facing];
+  }
+
+  function draw() {
+    const [name, flip] = frameName();
+    if (name !== lastFrame) {
+      const img = load(name);
+      catEl.src = img.src;
+      if (img.naturalWidth) catEl.style.width = img.naturalWidth * S() + "px";
+      else img.onload = () => (catEl.style.width = img.naturalWidth * S() + "px");
+      lastFrame = name;
+    }
+    catEl.classList.toggle("flip", !!flip);
+    const w = catEl.offsetWidth;
+    catEl.style.transform = `translate(${cat.x - w / 2}px, ${-cat.y}px)`;
+  }
+
+  function jump(vx, power) {
+    go("crouch");
+    cat.jumpV = [vx, power];
+    if (vx) cat.facing = vx > 0 ? 1 : -1;
+  }
+
+  function spawn(cls, text, x, y, dx) {
+    const el = Object.assign(document.createElement("span"), { className: cls, textContent: text });
+    el.style.left = x + "px";
+    el.style.bottom = y + "px";
+    el.style.setProperty("--dx", dx + "px");
+    stage.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+
+  const clicks = [];
+  function step(dt, now) {
+    cat.t += dt;
+    cat.at += dt;
+    const W = width();
+    const h = catEl.offsetHeight || 150;
+    const idleFor = (now - pointer.movedAt) / 1000;
+    const dx = pointer.x - cat.x;
+    const near = pointer.inHero && Math.abs(dx) < 420;
+    const above = pointer.inHero && pointer.y < -h * 0.9 && pointer.y > -420;
+    const chasing = near && idleFor < 0.25 && !reduce;
+
+    switch (cat.state) {
+      case "idle":
+        if (idleFor > 25 && !reduce) go("sleep", "sleep", 1e9);
+        else if (chasing) go("chase", "run", 8);
+        else if (cat.t > cat.dur && !reduce) {
+          const r = Math.random();
+          if (r < 0.55) { cat.target = 80 + Math.random() * (W - 160); go("walk", "walk", 20); }
+          else if (r < 0.7) { cat.target = 80 + Math.random() * (W - 160); go("run", "run", 20); }
+          else go("idle");
+        }
+        break;
+      case "walk":
+      case "run": {
+        cat.facing = cat.target > cat.x ? 1 : -1;
+        cat.x += cat.facing * (cat.state === "walk" ? 90 : 300) * SPEED * dt;
+        if (chasing) go("chase", "run", 8);
+        else if ((cat.target - cat.x) * cat.facing <= 0 || cat.t > cat.dur) { cat.fleeing = false; go("idle"); }
+        break;
+      }
+      case "chase":
+        if (Math.abs(dx) > 6) cat.facing = dx > 0 ? 1 : -1;
+        if (above && Math.abs(dx) > 50 && cat.t > 0.5) {
+          const rise = Math.min(380, -pointer.y);
+          const vy = Math.sqrt(2 * GRAVITY * rise);
+          jump(Math.max(-900, Math.min(900, dx / (vy / GRAVITY))), vy);
+          cat.pounced = true;
+        } else if (Math.abs(dx) > 50) {
+          cat.anim = Math.abs(dx) > 220 ? "run" : "walk";
+          cat.x += cat.facing * (Math.abs(dx) > 220 ? 330 : 140) * SPEED * dt;
+        } else if (above && cat.t > 0.5) go("reach", "reach", 1.6);
+        else cat.anim = "idle";
+        if (!near || idleFor > 3) go("idle");
+        break;
+      case "crouch":
+        if (animDone()) { [cat.vx, cat.vy] = cat.jumpV; go("air", "rise"); }
+        break;
+      case "air":
+        cat.vy -= GRAVITY * dt;
+        cat.y += cat.vy * dt;
+        cat.x += cat.vx * dt;
+        cat.anim = cat.vy > 150 ? "rise" : cat.vy > -250 ? "apex" : "fall";
+        if (cat.y <= 0) { cat.y = 0; go("land"); }
+        break;
+      case "land":
+        if (animDone()) {
+          if (cat.pounced && above && Math.abs(dx) < 160) go("reach", "reach", 1.6);
+          else if (cat.fleeAfter) runOff();
+          else go("idle");
+          cat.pounced = false;
+        }
+        break;
+      case "reach":
+        if (Math.abs(dx) > 6) cat.facing = dx > 0 ? 1 : -1;
+        if (cat.t > cat.dur) go("idle");
+        break;
+      case "pet_in":
+        if (animDone()) go("pet", "pet", 1e9);
+        break;
+      case "sleep":
+        if (idleFor < 0.5) jump(0, 700); // you're back: hops awake
+        else if (now - (cat.lastZ || 0) > 1300) {
+          cat.lastZ = now;
+          spawn("z", "z", cat.x - cat.facing * 40, 60, -cat.facing * 12);
+        }
+        break;
+    }
+    cat.x = Math.max(60, Math.min(W - 60, cat.x));
+  }
+
+  function runOff() {
+    cat.fleeAfter = false;
+    cat.fleeing = true;
+    cat.target = cat.x < width() / 2 ? width() - 80 : 80;
+    go("run", "run", 20);
+  }
+
+  // clicks, holds and the pointer
+  let holdTimer = 0, held = false;
+  catEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    held = false;
+    holdTimer = setTimeout(() => {
+      held = true;
+      if (!["air", "crouch", "sleep"].includes(cat.state) && !cat.fleeing) go("pet_in", "pet_in", 1e9);
+    }, 350);
+  });
+  addEventListener("pointerup", () => {
+    clearTimeout(holdTimer);
+    if (held) { if (cat.state.startsWith("pet")) go("idle"); held = false; return; }
+  });
+  catEl.addEventListener("click", () => {
+    if (held) return;
+    const now = performance.now();
+    clicks.push(now);
+    while (clicks.length && now - clicks[0] > 2000) clicks.shift();
+    if (cat.fleeing && cat.state === "run") return;
+    if (["air", "crouch", "land"].includes(cat.state)) { if (clicks.length >= 4) cat.fleeAfter = true; return; }
+    if (cat.state === "sleep") return jump(0, 700);
+    if (clicks.length >= 4) { clicks.length = 0; return runOff(); }
+    Math.random() < 0.6 ? jump(0, 650 + Math.random() * 250) : go("reach", "reach", 1);
+    spawn("heart", "♥", cat.x, catEl.offsetHeight * 0.8, (Math.random() - 0.5) * 40);
+  });
+  addEventListener("pointermove", (e) => {
+    const r = stage.getBoundingClientRect();
+    pointer.x = e.clientX - r.left;
+    pointer.y = e.clientY - r.top;
+    pointer.inHero = e.clientY < r.top + 60 && e.clientY > r.top - document.querySelector(".hero").offsetHeight;
+    pointer.movedAt = performance.now();
+  });
+
+  // ---------------------------------------------------------------- desk mode demo
+  const deskCat = document.getElementById("deskCat");
+  const scene = document.getElementById("deskScene");
+  const keylight = document.getElementById("keylight");
+  const COLOURS = ["#ff6b6b", "#ffa94d", "#ffe066", "#69db7c", "#38d9a9", "#4dabf7", "#9775fa", "#f783ac"];
+  const ROWS = ["`1234567890-=", "qwertyuiop[]\\", "asdfghjkl;'", "zxcvbnm,./"];
+  const INDENT = [0, 1.5, 1.75, 2.25];
+  const meowSound = new Audio("assets/meow.wav");
+  let kb = [17, 71, 72, 81];
+  fetch(F + "desk.json").then((r) => r.json()).then((d) => (kb = d.keyboard)).catch(() => {});
+  ["desk_0_0", "desk_0_3", "desk_0_4", "desk_0_5", ...["1", "2"].flatMap((p) => range(4).map((i) => `desk_${p}_${i + 1}`))]
+    .forEach(load);
+  range(3).forEach((r) => range(3).forEach((c) => load(`desk_look_${r}_${c}`)));
+
+  let deskVisible = false, tapUntil = 0, tapPair = null, tapAt = 0, typed = "", colour = 0, lastKey = 0, blinkAt = 0;
+  new IntersectionObserver(([e]) => (deskVisible = e.isIntersecting), { threshold: 0.3 }).observe(scene);
+
+  function keyPos(key) {
+    if (key === " ") return [0.5, 4];
+    for (let r = 0; r < ROWS.length; r++) {
+      const i = ROWS[r].indexOf(key.toLowerCase());
+      if (i >= 0) return [(INDENT[r] + i + 0.5) / 15, r];
+    }
+    return [0.92, 4];
+  }
+
+  function floatText(text, x, y, cls, dx) {
+    const el = Object.assign(document.createElement("span"), { className: cls, textContent: text });
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.color = COLOURS[colour = (colour + 1) % COLOURS.length];
+    el.style.setProperty("--dx", dx + "px");
+    scene.appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+    return el.style.color;
+  }
+
+  addEventListener("keydown", (e) => {
+    if (!deskVisible || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.key.length !== 1) return;
+    if (e.key === " ") e.preventDefault(); // don't scroll the page
+    const [xf, row] = keyPos(e.key);
+    const s = deskCat.clientWidth / 103;
+    const top = scene.clientHeight - deskCat.clientHeight;
+    const kx = (kb[0] + xf * (kb[2] - kb[0])) * s;
+    const rh = ((kb[3] - kb[1]) / 5) * s;
+    tapPair = xf < 0.5 ? (xf < 0.25 ? ["1_1", "1_2"] : ["1_3", "1_4"]) : xf > 0.75 ? ["2_1", "2_2"] : ["2_3", "2_4"];
+    tapAt = lastKey = performance.now();
+    const c = floatText(e.key.toUpperCase(), kx, top + kb[1] * s - 40, "letter", (xf - 0.5) * 120);
+    const kw = (((kb[2] - kb[0]) / 15) * (e.key === " " ? 5 : 1)) * s;
+    Object.assign(keylight.style, {
+      display: "block", background: c, left: kx - kw / 2 + "px", top: top + kb[1] * s + row * rh + "px",
+      width: kw + "px", height: rh + "px",
+    });
+    clearTimeout(keylight.t);
+    keylight.t = setTimeout(() => (keylight.style.display = "none"), 150);
+    typed = /[a-z]/i.test(e.key) ? (typed + e.key.toLowerCase()).slice(-4) : "";
+    if (typed === "meow") {
+      typed = "";
+      meowSound.currentTime = 0;
+      meowSound.play().catch(() => {});
+      floatText("MEOW", scene.clientWidth / 2, top - 30, "letter word", 0);
+      blinkAt = performance.now();
+    }
+  });
+
+  let deskMouse = [0, 0];
+  addEventListener("pointermove", (e) => (deskMouse = [e.clientX, e.clientY]));
+
+  function deskFrame(now) {
+    if (now - tapAt < 160 && tapPair) return "desk_" + tapPair[now - tapAt < 60 ? 0 : 1];
+    const b = now - blinkAt;
+    if (b < 450) return ["desk_0_3", "desk_0_4", "desk_0_5"][Math.floor(b / 150)];
+    if (Math.random() < 0.004) blinkAt = now;
+    if (now - lastKey < 800) return "desk_0_0";
+    const r = deskCat.getBoundingClientRect();
+    const dx = deskMouse[0] - (r.left + r.width / 2);
+    const dy = deskMouse[1] - (r.top + r.height * 0.3);
+    const col = dx < -80 ? 0 : dx > 80 ? 2 : 1;
+    const row = dy < -80 ? 0 : dy > 80 ? 2 : 1;
+    return `desk_look_${row}_${col}`;
+  }
+
+  // ---------------------------------------------------------------- one loop for both
+  let last = performance.now(), deskShown = "";
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // the first frame can come out slightly negative
+    last = now;
+    step(dt, now);
+    draw();
+    const d = deskFrame(now);
+    if (d !== deskShown) { deskCat.src = load(d).src; deskShown = d; }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
