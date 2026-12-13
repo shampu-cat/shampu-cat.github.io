@@ -352,9 +352,12 @@ main section { position: relative; }
   transform-origin: 50% 100%;
   box-shadow: 0 30px 40px rgba(5, 8, 18, 0.55), inset 0 3px 0 #b98458;
 }
-.keylight { position: absolute; display: none; }
+/* depth in the desk scene: the cat sits at 30px (above the desk), lit keys just in front of its keyboard,
+   floating letters well in front of the cat */
+.keylight { position: absolute; display: none; transform: translateZ(31px); }
 .letter {
   position: absolute;
+  translate: 0 0 60px;
   font: 700 2.2rem var(--pixel);
   pointer-events: none;
   text-shadow: 3px 3px 0 var(--bar), -1px -1px 0 var(--bar), 1px -1px 0 var(--bar), -1px 1px 0 var(--bar);
