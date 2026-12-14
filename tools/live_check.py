@@ -21,7 +21,7 @@ c.play_sound = lambda path: sounds.append(path)
 
 M, E, O, W, SHIFT = ord("M"), ord("E"), ord("O"), ord("W"), 0xA0
 script = [[], [SHIFT], [M], [E], [O], [W], [ord("H")], [ord("I")], [0x20], [ord("Q"), ord("P")]] + [[]] * 5
-script += [[ord(ch)] for ch in "SCUBA"] + [[]] * 20 + [[ord(ch)] for ch in "BOOM"]  # a second clip replaces the first
+script += [[ord(ch)] for ch in "SCUBA"] + [[]] * 3 + [[ord(ch)] for ch in "BOOM"]  # a second clip replaces the first
 secret = [[ord("S")], [ord("E")], [ord("C")]]  # typed while "a password box has the keyboard"
 state = {"private": False}
 
@@ -87,8 +87,9 @@ real_mainloop = tkinter.Tk.mainloop
 
 
 def mainloop(root, n=0):
-    for ms, label in [(1500, "Big size"), (2000, "Desk mode"), (2500, "Desk mode"), (3000, "Take a nap"),
-                      (3500, "Normal size"), (4000, "Goodbye")]:
+    # after the typing (slow CI machines tick slower, so leave room)
+    for ms, label in [(2500, "Big size"), (3000, "Desk mode"), (3500, "Desk mode"), (4000, "Take a nap"),
+                      (4500, "Normal size"), (5000, "Goodbye")]:
         root.after(ms, lambda label=label: pick(root, label))
     real_mainloop(root, n)
 
