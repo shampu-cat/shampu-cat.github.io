@@ -90,6 +90,7 @@ python tools/extract_desk.py art/desk.png frames/big 78 art/desk-mouse-and-reach
 python tools/extract_reach.py art/desk-mouse-and-reach.png frames/big
 python tools/make_font.py frames/font.json        # the pop-up letters (needs a Mac for the Arial Rounded font)
 python tools/make_media.py                         # the banner and GIFs in docs/media
+python tools/make_gifs.py                          # the clips in art/gifs, backgrounds cut out (needs rembg)
 ```
 
 The petting frames (`pet_*`) come from the bottom row of `art/petting.png`.
@@ -107,5 +108,6 @@ The petting frames (`pet_*`) come from the bottom row of `art/petting.png`.
 - Made by [Rahul Vashist](https://github.com/Rahul-Vashist).
 - Cat art drawn with ChatGPT, cut into frames by the scripts in `tools/`.
 - Sound effect by x_bass6668 on [Pixabay](https://pixabay.com/), used under the Pixabay Content License.
+- A few hidden clips are GIFs found on [Tenor](https://tenor.com/). They belong to their creators and aren't covered by the MIT licence.
 - Pop-up letters are small bitmaps rendered from Arial Rounded.
 - Code under the [MIT licence](LICENSE).

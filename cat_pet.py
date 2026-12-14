@@ -672,15 +672,16 @@ def letter_image(tk, rows, cell, fade=0, colour="#ffffff"):
     return img
 
 
+CLIPS = ("SCUBA", "CLAP", "BOOM", "HELLO")  # typed in Desk mode: frames/gifs/<word> plays once in Shampu's place
 MODIFIERS = {0x14, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5}  # Caps Lock, Shift, Ctrl, Alt (left/right)
 
 
 def last_letters(typed, vk):
-    """The last four letters typed in a row: a letter adds on, Shift & co. are ignored, anything else starts over."""
+    """The last five letters typed in a row: a letter adds on, Shift & co. are ignored, anything else starts over."""
     if vk in MODIFIERS:
         return typed
     label = KEY_LABELS.get(vk, "")
-    return (typed + label)[-4:] if label.isalpha() else ""
+    return (typed + label)[-5:] if label.isalpha() else ""
 
 
 def play_sound(path):
@@ -764,7 +765,7 @@ def main():
                     letters={}, letter_cell=max(1, round(h / 90)),
                     desk_size=(images["desk_0_0"].width(), images["desk_0_0"].height()),
                     z=[z_image(tk, cell), z_image(tk, cell + 1), z_image(tk, cell * 2)])
-        canvas.config(width=w, height=h + zpad)
+        canvas.config(width=w, height=h + zpad, scrollregion=(0, 0, w, h + zpad))
         canvas.coords(sprite, w // 2, h + zpad)
         # anything still showing a picture of the old size would point at a deleted image: reset it
         canvas.itemconfig(sprite, image="")
@@ -829,6 +830,8 @@ def main():
     drag = {}
 
     def press(e):
+        if canvas.itemcget(cover, "state") == "normal":  # a clip stands in for Shampu: nothing to pet or pick up
+            return
         drag.update(start=(e.x_root, e.y_root), last=(e.x_root, e.y_root, time.monotonic()),
                     moving=False, patting=False, v=(0, 0))
         drag["timer"] = root.after(PAT_HOLD_MS, start_pat)
@@ -1037,6 +1040,55 @@ def main():
                                     "label": key, "drift": 0, "end": y - look["h"] * 0.4, "life": 1.6})
             x += (img.width() - 1) / 2
 
+    # A clip plays inside Shampu's own window: no second window that could take the keyboard from your app
+    # (and the Mac preview never drew one). A cover in the see-through colour hides Shampu and its desk meanwhile.
+    cover = canvas.create_rectangle(0, 0, 0, 0, fill=bg, width=0, state="hidden")
+    clip_item = canvas.create_image(0, 0, anchor="s", state="hidden")
+    clips, clip = {}, {"job": None, "shift": (0, 0)}  # clip frames load the first time their word is typed
+
+    def stop_clip():
+        if clip["job"]:
+            root.after_cancel(clip["job"])
+            clip["job"] = None
+        canvas.itemconfig(cover, state="hidden")
+        canvas.itemconfig(clip_item, state="hidden", image="")
+        canvas.config(width=look["w"], height=look["wh"], scrollregion=(0, 0, look["w"], look["wh"]))
+        clip["shift"] = (0, 0)  # Shampu's window goes back to its size and spot next tick
+
+    def play_clip(word):
+        """You typed a clip word: its GIF plays once, standing in for Shampu, then Shampu is back."""
+        if word not in clips:
+            folder = os.path.join(FRAMES, "gifs", word.lower())
+            with open(os.path.join(folder, "play.json")) as f:
+                play = json.load(f)
+            frames = {i: tk.PhotoImage(file=os.path.join(folder, f"{i}.png")) for i, _ in play}
+            clips[word] = [(frames[i], ms) for i, ms in play]
+        stop_clip()
+        play, size = clips[word], look["name"]
+        cw, ch = play[0][0].width(), play[0][0].height()
+        w, wh = look["w"], look["wh"]
+        x0, x1 = min(0, w // 2 - cw // 2), max(w, w // 2 - cw // 2 + cw)
+        y0 = min(0, wh - ch)
+        # the window grows to fit the clip; the view shifts so everything already drawn keeps its place
+        canvas.config(width=x1 - x0, height=wh - y0, scrollregion=(x0, y0, x1, wh))
+        canvas.xview_moveto(0)
+        canvas.yview_moveto(0)
+        clip["shift"] = (x0, y0)
+        canvas.coords(cover, x0, y0, x1, wh)
+        canvas.itemconfig(cover, state="normal")
+        canvas.coords(clip_item, w // 2, wh)  # stands where Shampu sat
+        canvas.itemconfig(clip_item, state="normal")
+
+        def show(i):  # plays once through, then goes and Shampu is back
+            if i >= len(play) or not cat.desk or look["name"] != size:
+                stop_clip()
+                return
+            canvas.tag_raise(cover)  # over anything drawn since (letters, lit keys)
+            canvas.tag_raise(clip_item)
+            canvas.itemconfig(clip_item, image=play[i][0])
+            clip["job"] = root.after(play[i][1], show, i + 1)
+        show(0)
+
     def light_key(vk, now):
         """Light up the matching key on the cat's little keyboard for a moment."""
         xf, row = key_pos.get(vk, (0.92, 4))  # keys off the main block (arrows etc.): bottom right
@@ -1093,11 +1145,15 @@ def main():
                         paw_print(xf, now)  # a paw print on that side instead of the letter
                 else:
                     cat.key(light_key(vk, now))
-                if not private:  # the last four letters only, in memory, to spot "meow"
-                    state["typed"] = last_letters(state["typed"], vk)
-                    if state["typed"] == "MEOW":
+                if not private:  # the last five letters only, in memory, to spot "meow" and the clip words
+                    typed = state["typed"] = last_letters(state["typed"], vk)
+                    if typed.endswith("MEOW"):
                         state["typed"] = ""
                         meow(now)
+                    for word in CLIPS:
+                        if typed.endswith(word):
+                            state["typed"] = ""
+                            play_clip(word)
         frame = cat.frame()
         if frame + "_m" not in look["images"]:  # only paw-on-mouse frames have a sliding mouse piece
             canvas.itemconfig(mouse_item, state="hidden")
@@ -1167,6 +1223,7 @@ def main():
         update_desk(now, dt)
         update_zs(now, dt)
         pos = (round(cat.x - look["w"] / 2), round(cat.y - look["wh"] + cat.sink))
+        pos = (pos[0] + clip["shift"][0], pos[1] + clip["shift"][1])  # a playing clip widens the window
         if pos != state["pos"]:
             root.geometry(f"+{pos[0]}+{pos[1]}")
             state["pos"] = pos
@@ -1299,6 +1356,14 @@ def self_check():
     for vk in [0xA0, ord("M"), ord("E"), ord("O"), ord("W")]:
         typed = last_letters(typed, vk)
     assert typed == "MEOW", typed
+    for word in CLIPS:  # each clip word plays its GIF: every frame and its timing are there
+        typed = ""
+        for ch in "X" + word:
+            typed = last_letters(typed, ord(ch))
+        assert typed.endswith(word), typed
+        folder = os.path.join(FRAMES, "gifs", word.lower())
+        with open(os.path.join(folder, "play.json")) as f:
+            assert all(os.path.exists(os.path.join(folder, f"{i}.png")) for i, _ in json.load(f))
     typed = ""
     for vk in [ord("M"), ord("E"), 0x20, ord("O"), ord("W")]:
         typed = last_letters(typed, vk)
