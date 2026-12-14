@@ -1183,7 +1183,7 @@ def self_check():
         need = {f"desk_{kind}_{g}{m}" for kind in ("look", "mouse_look", "click_look") for g in gazes for m in ("", "_m")
                 if not (kind == "look" and m)}  # every gaze, at rest / paw on the mouse / clicking (+ sliding pieces)
         assert need <= names, sorted(need - names)
-        assert {"desk_3_0_m", "desk_3_2_m", "desk_3_5_m", "desk_3_6_m"} <= names
+        assert {"desk_3_5_m", "desk_3_6_m"} <= names  # typing with the other paw on the mouse
         assert os.path.exists(os.path.join(FRAMES, size, "desk.json"))
     assert {ANIMS[a][0] + "_" + str(f) for a in ANIMS for f in ANIMS[a][1]} <= names, "an animation names a missing frame"
     area, w, h = (0, 0, 1920, 1040), 82, 80

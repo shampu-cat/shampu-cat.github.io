@@ -22,10 +22,9 @@ BASE = {
     (1, 0): ["desk_look_1_0"], (1, 1): ["desk_look_1_2"],                             # looking left, right
     (1, 3): ["desk_look_2_1", "desk_look_2_0"],  # down (+ down-left until the other sheets); (1, 4) looks sideways, unused
     # (1, 2) was meant to be down-left but the cat looks the wrong way there, so it isn't used
-    (1, 5): ["desk_3_0"],                         # right paw resting on the mouse
+    # (1, 5) and (2, 4), the paw resting on / clicking the mouse, are replaced by the paw sheet's looking-around versions
     (2, 0): ["desk_1_1"], (2, 1): ["desk_1_2"],   # left paw: lifted / pressing, far left
     (2, 2): ["desk_1_3"], (2, 3): ["desk_1_4"],   # left paw: lifted / pressing, near the middle
-    (2, 4): ["desk_3_2"],                         # right paw clicking the mouse
     (2, 5): ["desk_3_5"],                         # left paw lifted, right paw on the mouse
     (3, 0): ["desk_2_1"], (3, 1): ["desk_2_2"],   # right paw: lifted / pressing, far right
     (3, 2): ["desk_2_3"], (3, 3): ["desk_2_4"],   # right paw: lifted / pressing, near the middle
@@ -62,7 +61,7 @@ OVERFLOW = 24  # base sheet pixels; keyboards start ~50 px into their cell, so t
 
 
 def paw_on_mouse(name):
-    return name in ("desk_3_0", "desk_3_2", "desk_3_5", "desk_3_6") or name.startswith(("desk_mouse_look_", "desk_click_look_"))
+    return name in ("desk_3_5", "desk_3_6") or name.startswith(("desk_mouse_look_", "desk_click_look_"))
 
 
 def keyboard_run(m):

@@ -58,5 +58,6 @@ for name, row in zip(ROWS, rows):
         canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
         canvas.paste(im, (round(cw / 2 - cx), ch - 1 - bottom), im)
         canvas.save(os.path.join(out, f"{name}_{i}.png"))
-        canvas.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(out, f"{name}_{i}_flip.png"))
+        if name not in ("idle", "look"):  # those face the viewer and are never mirrored
+            canvas.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(out, f"{name}_{i}_flip.png"))
 print("wrote", len(ROWS) * 8 * 2, "frames to", out)
