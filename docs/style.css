@@ -355,6 +355,10 @@ main section { position: relative; }
 /* depth in the desk scene: the cat sits at 30px (above the desk), lit keys just in front of its keyboard,
    floating letters well in front of the cat */
 .keylight { position: absolute; display: none; transform: translateZ(31px); }
+/* a clip word plays in Shampu's place: Shampu, its keyboard and mouse step aside until it ends */
+.desk-clip { position: absolute; bottom: 0; left: 50%; display: none; image-rendering: auto; transform: translateX(-50%) translateZ(30px); }
+.clip-on .desk-clip { display: block; }
+.clip-on #deskCat, .clip-on .keylight { visibility: hidden; }
 .letter {
   position: absolute;
   translate: 0 0 60px;

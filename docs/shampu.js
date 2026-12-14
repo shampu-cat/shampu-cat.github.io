@@ -305,6 +305,37 @@
     return el.style.color;
   }
 
+  // typed words that play a clip (frames cut out by tools/make_gifs.py), once, in Shampu's place
+  const CLIPS = ["scuba", "clap", "boom", "hello"];
+  const clipCanvas = document.getElementById("deskClip");
+  let clipRun = 0;
+  async function playClip(word) {
+    const run = ++clipRun, base = `assets/gifs/${word}/`;
+    try {
+      const play = await fetch(base + "play.json").then((r) => r.json());
+      const frames = {};
+      await Promise.all([...new Set(play.map(([i]) => i))].map((i) => {
+        frames[i] = new Image();
+        frames[i].src = base + i + ".png";
+        return frames[i].decode();
+      }));
+      if (run !== clipRun) return; // another word came in while this one loaded
+      const { naturalWidth: w, naturalHeight: h } = frames[play[0][0]];
+      const s = deskCat.clientWidth / 103 / 2; // half Shampu's pixel scale: the clips are photos, not pixel art
+      Object.assign(clipCanvas, { width: w, height: h });
+      Object.assign(clipCanvas.style, { width: w * s + "px", height: h * s + "px" });
+      const ctx = clipCanvas.getContext("2d");
+      scene.classList.add("clip-on");
+      for (const [i, ms] of play) {
+        if (run !== clipRun) return;
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(frames[i], 0, 0);
+        await new Promise((ok) => setTimeout(ok, ms));
+      }
+    } catch { /* a frame failed to load: just stay Shampu */ }
+    if (run === clipRun) scene.classList.remove("clip-on");
+  }
+
   addEventListener("keydown", (e) => {
     if (!deskVisible || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.key.length !== 1) return;
@@ -324,8 +355,12 @@
     });
     clearTimeout(keylight.t);
     keylight.t = setTimeout(() => (keylight.style.display = "none"), 150);
-    typed = /[a-z]/i.test(e.key) ? (typed + e.key.toLowerCase()).slice(-4) : "";
-    if (typed === "meow") {
+    typed = /[a-z]/i.test(e.key) ? (typed + e.key.toLowerCase()).slice(-5) : "";
+    const word = CLIPS.find((w) => typed.endsWith(w));
+    if (word) {
+      typed = "";
+      playClip(word);
+    } else if (typed.endsWith("meow")) {
       typed = "";
       meowSound.currentTime = 0;
       meowSound.play().catch(() => {});
