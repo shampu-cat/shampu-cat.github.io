@@ -12,6 +12,8 @@
     idle: ["idle", [...Array(14).fill(0), 1, 2, 3, 4, 5, 6, 7], 6, true],
     walk: ["walk", range(8), 10, true],
     run: ["run", range(8), 16, true],
+    sneak: ["sneak", range(7), 8, true],
+    swipe: ["paw", [2, 3, 4, 5, 4, 3], 12, true],
     sleep: ["sleep", range(8), 2.5, true],
     pet_in: ["pet", [3, 4], 4, false],
     pet: ["pet", [5, 6, 7, 6], 3, true],
@@ -22,7 +24,7 @@
     fall: ["jump", [4], 1, true],
     land: ["jump", [5, 6, 7], 12, false],
   };
-  const FACES = { walk: 1, run: 1, jump: 1, reach: 1, pet: 1, sleep: -1 };
+  const FACES = { walk: 1, run: 1, sneak: 1, paw: 1, jump: 1, reach: 1, pet: 1, sleep: -1 };
   Object.values(ANIMS).forEach(([row, order]) => order.forEach((i) => load(`${row}_${i}`)));
 
   // ---------------------------------------------------------------- the top bar frosts up as you scroll
@@ -145,7 +147,7 @@
     const h = catEl.offsetHeight || 150;
     const idleFor = (now - pointer.movedAt) / 1000;
     const dx = pointer.x - cat.x;
-    const near = pointer.inHero && Math.abs(dx) < 420;
+    const near = pointer.inHero && Math.abs(dx) < 600;
     const above = pointer.inHero && pointer.y < -h * 0.9 && pointer.y > -420;
     const chasing = near && idleFor < 0.25 && !reduce;
 
@@ -169,20 +171,39 @@
         else if ((cat.target - cat.x) * cat.facing <= 0 || cat.t > cat.dur) { cat.fleeing = false; go("idle"); }
         break;
       }
-      case "chase":
+      case "chase": {
+        // like the app: runs, sneaks the last bit, one quick lunge that lands with its paw on the cursor, then
+        // plays where it is (swats, or up on its hind legs when the cursor's over its head) until it goes well away
+        const f = S() / 1.5, hc = 115 * S(), aim = dx - cat.facing * 0.28 * hc;
         if (Math.abs(dx) > 6) cat.facing = dx > 0 ? 1 : -1;
-        if (above && Math.abs(dx) > 50 && cat.t > 0.5) {
+        const over = (low, within) => pointer.inHero && pointer.y < -hc * low && pointer.y > -420 && Math.abs(dx) < within;
+        const playing = cat.anim === "swipe" || cat.anim === "idle";
+        if (over(0.7, 260 * f) && Math.abs(dx) > 60 * f && cat.t > 0.5 && !playing) {
           const rise = Math.min(380, -pointer.y);
           const vy = Math.sqrt(2 * GRAVITY * rise);
           jump(Math.max(-900, Math.min(900, dx / (vy / GRAVITY))), vy);
           cat.pounced = true;
-        } else if (Math.abs(dx) > 50) {
-          cat.anim = Math.abs(dx) > 220 ? "run" : "walk";
-          cat.x += cat.facing * (Math.abs(dx) > 220 ? 330 : 140) * SPEED * dt;
-        } else if (above && cat.t > 0.5) go("reach", "reach", 1.6);
-        else cat.anim = "idle";
-        if (!near || idleFor > 3) go("idle");
+        } else if (Math.abs(dx) > 160 * f) {
+          cat.anim = "run";
+          cat.x += cat.facing * 330 * SPEED * dt;
+        } else if (playing) {
+          if (cat.t > 0.5 && over(0.5, 160 * f)) go("reach", "reach", 1e9);
+          else cat.anim = pointer.y > -hc * 1.2 ? "swipe" : "idle";
+        } else if (over(0.7, 60 * f)) {
+          if (cat.t > 0.5) go("reach", "reach", 1e9);
+          else cat.anim = "idle";
+        } else if (cat.anim === "sneak" && Math.abs(dx) <= 100 * f && now - (cat.lungedAt || -1e9) > 3000) {
+          const vy = 300 * Math.sqrt(f);
+          Object.assign(cat, { vx: aim / ((2 * vy) / GRAVITY), vy, lungedAt: now, lunged: true });
+          go("air", "rise");
+        } else if (pointer.y < -hc * 1.2) cat.anim = "idle";
+        else if (Math.abs(aim) > 20 * f) {
+          cat.anim = "sneak";
+          cat.x += Math.sign(aim) * 84 * SPEED * f * dt;
+        } else cat.anim = "swipe";
+        if (!near || idleFor > 6) go("idle");
         break;
+      }
       case "crouch":
         if (animDone()) { [cat.vx, cat.vy] = cat.jumpV; go("air", "rise"); }
         break;
@@ -195,15 +216,20 @@
         break;
       case "land":
         if (animDone()) {
-          if (cat.pounced && above && Math.abs(dx) < 160) go("reach", "reach", 1.6);
+          if (cat.lunged) go("chase", "run", 8); // landed on it: plays with it
+          else if (cat.pounced && above && Math.abs(dx) < 160) go("reach", "reach", 1e9);
           else if (cat.fleeAfter) runOff();
           else go("idle");
-          cat.pounced = false;
+          cat.pounced = cat.lunged = false;
         }
         break;
       case "reach":
         if (Math.abs(dx) > 6) cat.facing = dx > 0 ? 1 : -1;
-        if (cat.t > cat.dur) go("idle");
+        if (cat.dur < 1e9) { if (cat.t > cat.dur) go("idle"); } // a quick one, after a click
+        else if (!(pointer.inHero && pointer.y < -57 * S() && pointer.y > -420 && Math.abs(dx) < 106 * S())) {
+          if (near && Math.abs(dx) < 106 * S()) go("chase", "swipe", 8); // still close: plays on
+          else go("idle");
+        }
         break;
       case "pet_in":
         if (animDone()) go("pet", "pet", 1e9);

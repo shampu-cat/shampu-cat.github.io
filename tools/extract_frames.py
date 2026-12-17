@@ -1,13 +1,15 @@
-"""Cut the 8x8 sprite sheet into aligned, hard-edged PNG frames (run once; needs Pillow + numpy).
-usage: python extract_frames.py "Pixel Tabby Cat Sprite Sheet.png" ../frames [scale]"""
+"""Cut a sprite sheet (8 frames per row) into aligned, hard-edged PNG frames (run once; needs Pillow + numpy).
+usage: python extract_frames.py SHEET OUT_DIR [scale] [row,names]   (default rows: the 8-row roaming sheet)"""
 import sys, os
 from collections import deque
 import numpy as np
 from PIL import Image
 
-ROWS = ["idle", "walk", "run", "look", "sleep", "jump", "play", "stretch"]
+ROWS = ["idle", "walk", "run", "look", "sleep", "jump", "paw", "stretch"]
 src, out = sys.argv[1], sys.argv[2]
 scale = float(sys.argv[3]) if len(sys.argv) > 3 else 0.55
+if len(sys.argv) > 4:
+    ROWS = sys.argv[4].split(",")
 sheet = Image.open(src).convert("RGBA")
 a = np.array(sheet)
 mask = a[..., 3] > 128
@@ -31,10 +33,11 @@ for y0, x0 in zip(*np.nonzero(small)):
     if len(ys) > 200:  # drop stray whisker specks
         own = np.zeros_like(small); own[ys, xs] = True  # this cat only: drops nearby loose specks
         boxes.append((min(xs) * 4, min(ys) * 4, max(xs) * 4 + 4, max(ys) * 4 + 4, own))
-assert len(boxes) == 64, f"expected 64 cats, found {len(boxes)}"
+n = 8 * len(ROWS)
+assert len(boxes) == n, f"expected {n} cats, found {len(boxes)}"
 
 boxes.sort(key=lambda b: (b[1] + b[3]) / 2)
-rows = [sorted(boxes[i:i + 8], key=lambda b: b[0]) for i in range(0, 64, 8)]
+rows = [sorted(boxes[i:i + 8], key=lambda b: b[0]) for i in range(0, n, 8)]
 
 os.makedirs(out, exist_ok=True)
 for name, row in zip(ROWS, rows):

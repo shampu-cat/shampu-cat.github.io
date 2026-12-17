@@ -28,7 +28,7 @@ DAYDREAM_AFTER, SLEEP_AFTER = 120, 300  # seconds without keyboard/mouse use
 PAT_HOLD_MS = 350
 POPUP_LIFE = 0.9  # seconds a typed letter floats before it's gone
 # which way each row of the sheet faces: 1 right, -1 left, missing = faces the viewer (never flipped)
-FACES = {"walk": 1, "run": 1, "jump": 1, "play": 1, "sleep": -1, "stretch": -1, "pet": 1, "reach": 1}
+FACES = {"walk": 1, "run": 1, "sneak": 1, "jump": 1, "play": 1, "paw": 1, "sleep": -1, "stretch": -1, "pet": 1, "reach": 1}
 # (row, frame order, fps, loops)
 ANIMS = {
     "idle":     ("idle", [0] * 14 + [1, 2, 3, 4, 5, 6, 7], 6, True),   # mostly still, a blink now and then
@@ -39,11 +39,12 @@ ANIMS = {
     "tilt":     ("look", [5, 6, 7, 7, 7, 6], 5, False),                 # curious head tilt
     "drowsy":   ("look", [0, 2, 3, 4, 3, 2, 3, 3], 3, False),           # heavy eyes before a nap
     "walk":     ("walk", list(range(8)), 10, True),
-    "run":      ("run", list(range(8)), 16, True),
+    "run":      ("run", list(range(8)), 16, True),                      # a real gallop (art/moves.png)
+    "sneak":    ("sneak", list(range(7)), 8, True),                     # low and slow, creeping up on the cursor
     "sleep":    ("sleep", list(range(8)), 2.5, True),
     "stretch":  ("stretch", list(range(8)), 6, False),                  # ends sitting, facing the viewer
-    "play":     ("play", [0, 1, 2, 3, 4, 5, 6, 7, 6, 5], 10, True),
-    "swipe":    ("play", [2, 3, 4, 5, 4, 3], 12, True),
+    "play":     ("play", list(range(8)) + [7] * 4, 10, False),          # once: wiggle, spring up, swat at the air, sit
+    "swipe":    ("paw", [2, 3, 4, 5, 4, 3], 12, True),
     "reach":    ("reach", [0, 1, 2, 3, 4, 5], 8, True),                # up on its hind legs, swatting at the cursor
     "crouch":   ("jump", [0, 1, 1], 12, False),
     "land":     ("jump", [5, 6, 7], 12, False),
@@ -79,6 +80,7 @@ class Cat:
         self.tap = None  # desk mode: ((paw-up frame, paw-down frame), when)
         self.mouse_at = -10.0  # last time you moved or clicked the mouse
         self.fleeing = False  # running off after too many clicks: more clicks don't stop it
+        self.lunged_at = -1e9  # when it last lunged at the cursor: one lunge, then it plays with it
         self.pounced = False  # mid-pounce at the cursor: after landing it tries to reach it for a bit
         self.flee_after_landing = False
         self.clicking = False
@@ -156,13 +158,17 @@ class Cat:
             self.chase_until = time.monotonic() + random.uniform(8, 15)
             self.go("chase", "run")
         elif choice == "play":
-            self.go("play", dur=random.uniform(2, 4))
+            self.go("play")
         else:
             self.go(choice, dur=random.uniform(2, 6))
 
-    def cursor_above(self, px, py, within):
+    def cursor_above(self, px, py, within, low=0.7):
         """The cursor is a little above the cat (not too high to reach) and within `within` px sideways."""
-        return self.ground - 320 < py < self.ground - self.h * 0.9 and abs(px - self.x) < within
+        return self.ground - 320 < py < self.ground - self.h * low and abs(px - self.x) < within  # 0.7: just over its head
+
+    def paw_reach(self):
+        """How far in front of its middle the swatting paw lands (the paw frames, measured)."""
+        return self.h * 0.28
 
     def pounce(self, px, py):
         """Leap in an arc whose top is right at the cursor."""
@@ -227,7 +233,7 @@ class Cat:
             if r < 0.35:
                 self.jump(0, random.uniform(350, 500))  # happy hop
             elif r < 0.65:
-                self.go("play", dur=random.uniform(1.5, 3))
+                self.go("play")
             else:
                 self.go("tilt")
 
@@ -340,19 +346,37 @@ class Cat:
             dx = px - self.x
             if abs(dx) > 6:
                 self.facing = 1 if dx > 0 else -1
-            if self.cursor_above(px, py, 260) and abs(dx) > 60 and self.t > 0.6:
+            aim = dx - self.facing * self.paw_reach()  # the swatting paw, not its middle, goes to the cursor
+            above, now = self.cursor_above(px, py, 260), time.monotonic()
+            playing = self.anim in ("swipe", "tilt")  # got to it: stays put and only turns until it goes well away
+            if above and abs(dx) > 60 and self.t > 0.6 and not playing:
                 self.pounce(px, py)  # a little above and to the side: leap at it diagonally
-            elif abs(dx) > 220:
+            elif abs(dx) > 160:
                 self.set_anim("run")
                 self.x += self.facing * RUN * 1.1 * dt
-            elif abs(dx) > 45:
-                self.set_anim("walk")
-                self.x += self.facing * WALK * 1.4 * dt
-            elif self.cursor_above(px, py, 60) and self.t > 0.6:
-                self.go("reach", dur=random.uniform(1.2, 2.2))  # right under it: up on its hind legs
+            elif playing:
+                if self.t > 0.6 and self.cursor_above(px, py, 160, low=0.5):
+                    self.go("reach")
+                else:
+                    self.set_anim("swipe" if py > self.ground - self.h * 1.2 else "tilt")
+            elif above and abs(dx) <= 60:  # just over its head: looks up, then up on its hind legs; stays put
+                if self.t > 0.6:
+                    self.go("reach")
+                else:
+                    self.set_anim("tilt")
+            elif self.anim == "sneak" and abs(dx) <= 100 and now - self.lunged_at > 3:
+                # crept up close enough: a quick, flat lunge (no crouch) that lands with its paw on it; once, then it plays
+                self.vx, self.vy = aim / (2 * 180 / GRAVITY), -180
+                self.lunged_at = now
+                self.go("air")
+            elif py < self.ground - self.h * 1.2:
+                self.set_anim("tilt")  # too high to reach: just watches it
+            elif abs(aim) > 20:
+                self.set_anim("sneak")  # close now: creeps up on it (or into place after the cursor moved)
+                self.x += (1 if aim > 0 else -1) * WALK * 1.2 * dt
             else:
-                self.set_anim("swipe" if py > self.ground - self.h * 1.2 else "tilt")
-            if time.monotonic() > self.chase_until:
+                self.set_anim("swipe")
+            if now > self.chase_until:
                 self.go("idle")
         elif s == "crouch":
             if self.anim_done():
@@ -373,15 +397,18 @@ class Cat:
             if self.anim_done():
                 if self.pounced and self.cursor_above(px, py, 150):  # missed it: keeps trying for a bit
                     self.facing = 1 if px >= self.x else -1
-                    self.go("reach", dur=random.uniform(1.2, 2.2))
+                    self.go("reach")
                 else:
                     self.settle()
                 self.pounced = False
         elif s == "reach":
             if abs(px - self.x) > 6:
                 self.facing = 1 if px > self.x else -1
-            if self.t > self.dur or not self.cursor_above(px, py, 200):
+            # stays up and only turns while the cursor hovers anywhere over it; a cursor well away: back to chasing
+            if not self.cursor_above(px, py, 160, low=0.5):
                 self.settle()
+                if self.state == "chase" and abs(px - self.x) <= 160:
+                    self.set_anim("swipe")  # cursor came down beside it: plays on where it is
         elif s == "pat_in":
             if self.anim_done():
                 self.go("pat")
@@ -398,11 +425,8 @@ class Cat:
                 self.wake()
             elif not self.away_nap and self.t > self.dur:
                 self.go("stretch")
-        elif s in ("look", "tilt", "stretch"):
+        elif s in ("look", "tilt", "stretch", "play"):
             if self.anim_done():
-                self.go("idle")
-        elif s == "play":
-            if self.t > self.dur:
                 self.go("idle")
 
         self.x = max(left, min(right, self.x))
@@ -1327,7 +1351,34 @@ def self_check():
         cat.clicked(); cat.pat_start(); cat.step(0.033, cat.pointer, 0)
         assert cat.state == "run" or not cat.fleeing, cat.state  # never stopped by clicks
     run(15, clicks=False); assert not cat.fleeing  # got there, calmed down
-    # chasing, cursor up and to the right: it leaps diagonally at it, then reaches up for a bit if it's still there
+    # chasing, cursor on the ground ahead: runs, sneaks the last bit, then lunges onto it
+    cat.go("chase", "run"); cat.chase_until = clock[0] + 20; cat.t = 1; cat.x = 700; cat.y = area[3]
+    anims = []
+    for _ in range(300):
+        clock[0] += 0.033
+        cat.step(0.033, (900, area[3] - 10), 0)
+        anims.append(cat.anim)
+        if cat.state == "air":
+            break
+    assert "sneak" in anims and cat.state == "air" and cat.vx > 0 and 800 < cat.x < 900, (cat.state, cat.x, set(anims))
+    for _ in range(60):  # lands, then swats with its paw (not its middle) at the cursor
+        clock[0] += 0.033
+        cat.step(0.033, (900, area[3] - 10), 0)
+    assert cat.state == "chase" and cat.anim == "swipe" and abs(900 - cat.x - cat.paw_reach()) < 20, (cat.state, cat.anim, cat.x, cat.paw_reach())
+    cat.chase_until = clock[0] + 20
+    for _ in range(90):  # keeps playing: no second lunge
+        clock[0] += 0.033
+        cat.step(0.033, (900, area[3] - 10), 0)
+        assert cat.state == "chase" and cat.anim == "swipe", (cat.state, cat.anim)
+    x0 = cat.x
+    for i in range(400):  # cursor wandering low beside it, then over its head, then low again: only turns, never moves
+        clock[0] += 0.033
+        h = 0.05 if i < 100 or i >= 300 else 0.75 if i < 200 else 0.6
+        cat.step(0.033, (x0 + (i % 40) * 5 - 100, area[3] - cat.h * h), 0)
+        assert abs(cat.x - x0) < 1 and (i < 130 or i >= 300 or cat.state == "reach"), (i, cat.state, cat.x, x0)
+    cat.step(0.033, (x0 + 400, area[3] - 10), 0)  # cursor goes well away: back to chasing it
+    assert cat.state == "chase" and cat.anim == "run", (cat.state, cat.anim)
+    # chasing, cursor up and to the right: it leaps diagonally at it, then reaches up while it's still there
     cat.go("chase", "run"); cat.chase_until = clock[0] + 20; cat.t = 1; cat.x = 900; cat.y = area[3]
     target = (1050, area[3] - 180)
     cat.step(0.033, target, 0)
@@ -1345,7 +1396,7 @@ def self_check():
     for _ in range(int(2.5 / 0.033)):  # cursor stays put above it
         clock[0] += 0.033
         cat.step(0.033, target, 0)
-    assert cat.state != "reach", cat.state  # ...reaches only for a bit, then carries on
+    assert cat.state == "reach", cat.state  # ...keeps reaching for it while it stays there
     # a cursor moving near it: it goes after it
     cat.go("idle"); cat.pointer = (cat.x, cat.y)
     for _ in range(10):

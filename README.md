@@ -82,10 +82,11 @@ Shampu sits at its own little keyboard and mouse.
 <details>
 <summary>Re-cutting the frames</summary>
 
-Needs `pip install pillow numpy`. For each size (mini 0.38 / 38, normal 0.55 / 54, big 0.8 / 78):
+Needs `pip install pillow numpy`. For each size (mini 0.38 / 38, normal 0.55 / 54, big 0.8 / 78; art/moves.png at mini 0.32, normal 0.47, big 0.68):
 
 ```
 python tools/extract_frames.py art/roaming.png frames/big 0.8
+python tools/extract_frames.py art/moves.png frames/big 0.68 run,sneak,play   # after roaming.png: the gallop, sneak and play
 python tools/extract_desk.py art/desk.png frames/big 78 art/desk-mouse-and-reach.png art/desk-looking-down-left.png
 python tools/extract_reach.py art/desk-mouse-and-reach.png frames/big
 python tools/make_font.py frames/font.json        # the pop-up letters (needs a Mac for the Arial Rounded font)
