@@ -64,16 +64,16 @@ def ground(c, y):
     ImageDraw.Draw(c).rectangle((0, y, c.width, c.height), fill=(13, 19, 34, 255))  # the taskbar
 
 
-# --- walking across, then chasing a cursor -------------------------------------------------------------
+# --- galloping across the taskbar (one lap per loop, so the GIF loops without a jump) --------------------
 def walk_gif():
     W, H = 220, 96
     out = []
     for i in range(48):
         c = canvas(W, H)
         ground(c, 86)
-        f = frame(f"walk_{i % 8}" if i < 24 else f"run_{i % 8}")
-        x = int(-40 + i * (4 if i < 24 else 6))
-        c.paste(f, (x % (W + 60) - 50, 86 - f.height), f)
+        f = frame(f"run_{i % 8}")
+        x = round(i * (W + 60) / 48)
+        c.paste(f, (x - 50 - f.width // 2, 86 - f.height), f)
         out.append(c)
     save_gif(out, "walk.gif", 70)
 
