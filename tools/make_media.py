@@ -64,7 +64,7 @@ def ground(c, y):
     ImageDraw.Draw(c).rectangle((0, y, c.width, c.height), fill=(13, 19, 34, 255))  # the taskbar
 
 
-# --- galloping across the taskbar (one lap per loop, so the GIF loops without a jump) --------------------
+# --- galloping across the taskbar (two whole laps per loop, so the GIF loops without a jump) --------------------
 def walk_gif():
     W, H = 220, 96
     out = []
@@ -72,7 +72,7 @@ def walk_gif():
         c = canvas(W, H)
         ground(c, 86)
         f = frame(f"run_{i % 8}")
-        x = round(i * (W + 60) / 48)
+        x = round(i * 2 * (W + 60) / 48) % (W + 60)  # two laps: about a body length per stride, so the paws don't skate
         c.paste(f, (x - 50 - f.width // 2, 86 - f.height), f)
         out.append(c)
     save_gif(out, "walk.gif", 70)
