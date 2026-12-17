@@ -5,6 +5,10 @@ from collections import deque
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cat_pet import ANIMS  # noqa: E402  (only frames some animation shows are written)
+USED = {f"{row}_{i}" for row, order, _, _ in ANIMS.values() for i in order}
+
 ROWS = ["idle", "walk", "run", "look", "sleep", "jump", "paw", "stretch"]
 src, out = sys.argv[1], sys.argv[2]
 scale = float(sys.argv[3]) if len(sys.argv) > 3 else 0.55
@@ -58,9 +62,11 @@ for name, row in zip(ROWS, rows):
     cw = int(np.ceil(half * 2)) + 2
     ch = max(b for _, _, b in crops) + 2
     for i, (im, cx, bottom) in enumerate(crops):
+        if f"{name}_{i}" not in USED:
+            continue
         canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
         canvas.paste(im, (round(cw / 2 - cx), ch - 1 - bottom), im)
         canvas.save(os.path.join(out, f"{name}_{i}.png"))
         if name not in ("idle", "look"):  # those face the viewer and are never mirrored
             canvas.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(out, f"{name}_{i}_flip.png"))
-print("wrote", len(ROWS) * 8 * 2, "frames to", out)
+print("wrote frames to", out)
